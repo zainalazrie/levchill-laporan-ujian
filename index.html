@@ -139,6 +139,7 @@ input.ck:checked{background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http
 .sh2{font-size:14px;color:var(--mut);font-weight:600;margin:18px 0 8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+button.pri.pend{background:var(--fill);color:var(--ink)}
 /* Rasa Apple: kemas, lancar, premium (peraturan boss 17 Dis 2026) */
 :root{--bg:light-dark(#f5f5f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#98989d);--line:light-dark(#e5e5ea,#38383a);--fill:light-dark(#f2f2f7,#2c2c2e);--soft:light-dark(#eef5fb,#16243a);--ok:light-dark(#1d7533,#30d158);--okbg:light-dark(#eaf7ee,#0f2a17);--ease:cubic-bezier(.25,.1,.25,1);--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(13,27,51,.06)}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.011em}
@@ -393,8 +394,8 @@ function reviewHtml(){
   return `<div class="sum"><div><b>${nu}</b><span>unit</span></div><div><b>${pics}</b><span>gambar</span></div><div><b>${c.pct}%</b><span>lengkap</span></div></div>
    ${c.m.length?`<p class="lbl" style="margin-top:0">Belum lengkap</p><ul class="miss">${c.m.map(x=>li(x)).join("")}</ul>`:'<p class="okall">✓ Semua maklumat wajib sudah diisi.</p>'}
    ${c.w.length?`<p class="lbl">Semak dahulu</p><ul class="miss">${c.w.map(x=>li(x,1)).join("")}</ul>`:""}
-   <button class="pri big" id="bSubmit" style="margin-top:16px"${c.m.length?" disabled":""}>Hantar laporan</button>
-   <p class="note">${c.m.length?"Butang Hantar boleh ditekan bila semua di atas sudah diisi. Sementara itu laporan disimpan sebagai draf.":"Selepas dihantar, laporan dikunci dan PDF akhir dijana."}</p>
+   <button class="pri big${c.m.length||demoMode?" pend":""}" id="bSubmit" style="margin-top:16px"${demoMode?" disabled":""}>${demoMode?"Contoh sahaja, tidak boleh dihantar":c.m.length?"Hantar laporan · "+c.m.length+" belum diisi":"Hantar laporan"}</button>
+   <p class="note">${demoMode?"Tekan Mula laporan baru untuk buat laporan sebenar.":c.m.length?"Tekan Hantar untuk terus ke perkara yang belum diisi. Laporan disimpan sebagai draf.":"Selepas dihantar, laporan dikunci dan PDF akhir dijana."}</p>
    <div class="row" style="margin-top:12px"><button id="bDraftPdf">PDF draf</button><button id="bCopy">Salin ringkasan</button></div>`;
 }
 
@@ -575,7 +576,7 @@ async function resolveImages(r){
 }
 async function submit(){
   if(!cur || demoMode){ toast("Ini laporan contoh. Ia tidak dihantar."); return; }
-  const c=checks(cur); if(c.m.length){ toast("Masih ada maklumat belum diisi."); return; }
+  const c=checks(cur); if(c.m.length){ const f=c.m[0]; toast("Isi dulu: "+f.t, 3500); showSec(f.s); return; }
   if(c.w.length && !(await ask("Ada perkara untuk disemak: "+c.w.map(x=>x.t).join("; ")+". Hantar juga?","Hantar juga","Semak dulu"))) return;
   if(!(await ask("Hantar laporan "+(cur.no||"")+"? Selepas ini laporan dikunci.","Hantar"))) return;
   cur.status="dihantar"; cur.submittedAt=stamp(); clearTimeout(saveT);

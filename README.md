@@ -1,2 +1,3 @@
-# levchill-laporan-ujian
-Borang laporan servis Levchill, versi ujian tanpa login
+# Laporan servis Levchill (ujian)
+
+Versi ujian borang laporan servis Levchill tanpa login. Laporan disimpan pada telefon pengguna sahaja; PDF dikongsi melalui WhatsApp.

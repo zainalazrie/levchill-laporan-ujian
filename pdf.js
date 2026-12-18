@@ -43,12 +43,13 @@
     var doc = new jsPDF({ unit: "mm", format: "a4" });
     var W = 210, H = 297, M = 12, CW = W - 2 * M, y = 0;
     var BOTTOM = H - 16;
+    var seq = []; /* order of every image drawn, for the post flow */
 
     function header() {
       doc.setFillColor.apply(doc, NAVY); doc.rect(0, 0, W, 38, "F");
       doc.setFillColor.apply(doc, CYAN); doc.rect(0, 38, W, 1.2, "F");
       var lw = 56, lh = lw * (g.LV_LOGO_RATIO || 0.1736);
-      try { doc.addImage(g.LV_LOGO_W, "PNG", M, 7, lw, lh); } catch (e) {}
+      try { doc.addImage(g.LV_LOGO_W, "PNG", M, 7, lw, lh); seq.push("logo"); } catch (e) {}
       doc.setTextColor.apply(doc, CYAN); doc.setFont("helvetica", "bold"); doc.setFontSize(8);
       doc.text("AIRCOND SERVICES & REPAIR", M, 7 + lh + 5);
       doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(15);
@@ -107,10 +108,10 @@
       var k = Math.min(bw / p.width, bh / p.height);
       return { w: p.width * k, h: p.height * k, fmt: (p.fileType || "JPEG").toUpperCase() };
     }
-    function photo(data, label, x, yy, bw, bh) {
+    function photo(data, label, x, yy, bw, bh, tag) {
       doc.setFillColor(241, 244, 249); doc.rect(x, yy, bw, bh, "F");
       var f = data && fit(data, bw, bh);
-      if (f) doc.addImage(data, f.fmt, x + (bw - f.w) / 2, yy + (bh - f.h) / 2, f.w, f.h, undefined, "FAST");
+      if (f) { doc.addImage(data, f.fmt, x + (bw - f.w) / 2, yy + (bh - f.h) / 2, f.w, f.h, undefined, "FAST"); seq.push(tag || "x"); }
       else { doc.setTextColor.apply(doc, GREY); doc.setFontSize(8); doc.text("Tiada gambar", x + bw / 2, yy + bh / 2, { align: "center" }); }
       doc.setFont("helvetica", "bold"); doc.setFontSize(7.5);
       var tw = doc.getTextWidth(label) + 4;
@@ -149,7 +150,7 @@
     function picRow(pics) {
       var bw = (CW - 6) / 2, bh = bw * 0.62;
       need(bh + 6);
-      pics.forEach(function (p, i) { photo(p.data, p.label, M + i * (bw + 6), y, bw, bh); });
+      pics.forEach(function (p, i) { photo(p.data, p.label, M + i * (bw + 6), y, bw, bh, p.tag); });
       y += bh + 6;
     }
     if (insp) {
@@ -171,7 +172,7 @@
           ["Catatan juruteknik", s(q.note) || "-"]
         ], { 0: { cellWidth: 44, fontStyle: "bold", textColor: NAVY, fillColor: LIGHT } },
           { showHead: "never", didParseCell: function (d) { if (d.section === "body" && d.row.index === 4 && d.column.index === 1 && d.cell.raw === "Segera") { d.cell.styles.textColor = [194, 38, 29]; d.cell.styles.fontStyle = "bold"; } } });
-        var pics = (q.photos || []).map(function (p, i) { return { data: p ? img(p) : null, label: INSP.slots[i] || "" }; }).filter(function (p) { return p.data; });
+        var pics = (q.photos || []).map(function (p, i) { return { data: p ? img(p) : null, label: INSP.slots[i] || "", tag: [ui, "insp", i] }; }).filter(function (p) { return p.data; });
         if (pics.length) picRow(pics);
         y += 2;
       });
@@ -193,7 +194,7 @@
         { didParseCell: function (d) { if (d.section === "body" && d.column.index === 1 && d.cell.raw === "Dibuat") { d.cell.styles.textColor = [22, 128, 61]; d.cell.styles.fontStyle = "bold"; } } });
       STEPS.forEach(function (st) {
         var v = steps[st.k] || {};
-        var pics = (v.photos || []).map(function (p, i) { return { data: p ? img(p) : null, label: st.slots[i] || "" }; }).filter(function (p) { return p.data; });
+        var pics = (v.photos || []).map(function (p, i) { return { data: p ? img(p) : null, label: st.slots[i] || "", tag: [ui, st.k, i] }; }).filter(function (p) { return p.data; });
         if (!pics.length) return;
         var bw = (CW - 6) / 2, bh = bw * 0.62;
         need(bh + 12);
@@ -207,7 +208,7 @@
         if (st.k === "suhu" && u.temp) extra = "Suhu udara keluar: " + s(u.temp) + " °C";
         if (extra) { doc.setTextColor.apply(doc, NAVY); doc.setFont("helvetica", "bold"); doc.text(extra, W - M, y + 4, { align: "right" }); }
         y += 6.5;
-        pics.forEach(function (p, i) { photo(p.data, p.label, M + i * (bw + 6), y, bw, bh); });
+        pics.forEach(function (p, i) { photo(p.data, p.label, M + i * (bw + 6), y, bw, bh, p.tag); });
         y += bh + 6;
       });
       y += 2;
@@ -246,12 +247,12 @@
     doc.text("Diterima oleh pelanggan", bx + 2.5, top + 5);
     doc.setFont("helvetica", "normal"); doc.setTextColor.apply(doc, INK);
     var tsig = r.techSignImg ? img(r.techSignImg) : null;
-    if (tsig) { var tf = fit(tsig, half - 10, 24); if (tf) doc.addImage(tsig, tf.fmt, M + 5, top + 7.5, tf.w, tf.h); }
+    if (tsig) { var tf = fit(tsig, half - 10, 24); if (tf) { doc.addImage(tsig, tf.fmt, M + 5, top + 7.5, tf.w, tf.h); seq.push("sig"); } }
     else { doc.setTextColor.apply(doc, GREY); doc.setFontSize(7.5); doc.text("Belum ditandatangani", M + half / 2, top + 20, { align: "center" }); doc.setTextColor.apply(doc, INK); doc.setFontSize(8.5); }
     doc.text("Nama: " + s(r.tech), M + 2.5, top + 36);
     doc.text(r.techSignedAt ? "Ditandatangani: " + s(r.techSignedAt) : "Tarikh: " + s(r.date), M + 2.5, top + 40);
     var sig = r.signImg ? img(r.signImg) : null;
-    if (sig) { var f = fit(sig, half - 10, 24); if (f) doc.addImage(sig, f.fmt, bx + 5, top + 7.5, f.w, f.h); }
+    if (sig) { var f = fit(sig, half - 10, 24); if (f) { doc.addImage(sig, f.fmt, bx + 5, top + 7.5, f.w, f.h); seq.push("sig"); } }
     else { doc.setTextColor.apply(doc, GREY); doc.setFontSize(7.5); doc.text("Belum ditandatangani", bx + half / 2, top + 20, { align: "center" }); doc.setTextColor.apply(doc, INK); doc.setFontSize(8.5); }
     doc.text("Nama: " + s(r.signName), bx + 2.5, top + 36);
     doc.text("Ditandatangani: " + s(r.signedAt), bx + 2.5, top + 40);
@@ -271,6 +272,24 @@
       doc.text(brand + "  ·  Servis aircond rumah, klinik & pejabat  ·  " + CONTACT, M, H - 8);
       doc.text("Muka surat " + i + " / " + n, W - M, H - 8, { align: "right" });
     }
+
+    /* v3: machine-readable summary for the "laporan jadi post" flow. No customer name, phone or address. */
+    try {
+      var post = {
+        v: 1, no: s(r.no), date: s(r.date), mode: insp ? "periksa" : "servis", draft: !!opts.draft,
+        mediaOk: !!r.mediaOk, jobs: r.jobs || [],
+        units: units.map(function (u) {
+          var st = u.steps || {};
+          return { brand: brandOf(u), hp: s(u.hp), type: s(u.type), refrig: s(u.refrig), condB: s(u.condB), condA: s(u.condA),
+            psiB: s(u.psiB), psiA: s(u.psiA), topup: s(u.topup), temp: s(u.temp),
+            done: STEPS.filter(function (x) { return (st[x.k] || {}).done; }).map(function (x) { return x.k; }),
+            findings: u.findings || [], actions: u.actions || [] };
+        }),
+        imgs: seq
+      };
+      var js = JSON.stringify(post), b64 = (typeof btoa === "function") ? btoa(unescape(encodeURIComponent(js))) : Buffer.from(js, "utf8").toString("base64");
+      doc.setProperties({ title: (insp ? "Laporan pemeriksaan " : "Laporan servis ") + s(r.no), subject: "Levchill", creator: "Levchill laporan v3", keywords: "LVPOST1:" + b64 });
+    } catch (e) {}
     return doc;
   }
 

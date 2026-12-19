@@ -45,7 +45,7 @@ main{padding:16px;max-width:720px;margin:0 auto}
 .row .main{flex:1;min-width:0}
 .row .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .s{font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .when{width:56px;flex:none;font-size:13px;color:var(--mut);line-height:1.25}
+.row .when{width:72px;flex:none;font-size:13px;color:var(--mut);line-height:1.25}
 .row .when b{display:block;color:var(--ink);font-size:15px}
 .row .acts{display:flex;gap:6px;flex:none}
 .row .acts button{min-height:40px;padding:8px 12px;font-size:14px}
@@ -232,7 +232,7 @@ function render(){
   if(role==="boss"){
     $("#kick").textContent="PAPAN BOSS"; $("#hTitle").textContent=greet(); $("#hSub").textContent=longToday();
     renderTabs();
-    $("#app").innerHTML = demoNote + (tab==="units" ? bossUnits() : bossHome());
+    $("#app").innerHTML = tab==="units" ? demoNote + bossUnits() : bossHome(demoNote);
     bindBoss();
   } else {
     $("#kick").textContent="PAPAN SUBKON"; $("#hTitle").textContent="Hai, "+(data.name||""); $("#hSub").textContent=(data.company?data.company+" · ":"")+longToday();
@@ -248,7 +248,7 @@ function renderTabs(){
 }
 
 /* ---- boss: utama ---- */
-function bossHome(){
+function bossHome(note){
   const d=data, today=d.jobs.filter(j=>dayDiff(j.date)===0);
   const overdue=d.due.filter(u=>u.days<0).length;
   const unInvTotal=d.uninvoiced.reduce((s,j)=>s+(Number(String(j.amount||"").replace(/[^\d.]/g,""))||0),0);
@@ -257,14 +257,15 @@ function bossHome(){
     <button class="tile" data-go="sJobs"><b>${today.length}</b><span>Kerja hari ini</span></button>
     <button class="tile ${overdue?"bad":d.due.length?"warn":""}" data-go="sDue"><b>${d.due.length}</b><span>Unit perlu servis${overdue?" · "+overdue+" lewat":""}</span></button>
     <button class="tile ${d.uninvoiced.length?"warn":""}" data-go="sInv"><b>${d.uninvoiced.length}</b><span>Siap, belum invois</span></button>
-    <button class="tile ${newLeads?"ok":""}" data-go="sLeads"><b>${newLeads}</b><span>Leads & tempahan baru</span></button></div>`;
+    <button class="tile ${newLeads?"ok":""}" data-go="sLeads"><b>${newLeads}</b><span>Leads & tempahan baru</span></button></div>`+(note||"");
   // jobs
-  const grp={lewat:[],hari:[],depan:[]};
-  d.jobs.forEach(j=>{ const n=dayDiff(j.date); if(n!==null && n<0 && !DONE.includes(j.status)) grp.lewat.push(j); else if(n===0 || n===null) grp.hari.push(j); else if(n>0) grp.depan.push(j); else grp.hari.push(j); });
+  const grp={lewat:[],hari:[],depan:[],lepas:[]};
+  d.jobs.forEach(j=>{ const n=dayDiff(j.date); if(n!==null && n<0 && !DONE.includes(j.status)) grp.lewat.push(j); else if(n===0 || n===null) grp.hari.push(j); else if(n>0) grp.depan.push(j); else grp.lepas.push(j); });
   const jobRow=j=>`<div class="row"><div class="when"><b>${esc(j.slot||"")}</b>${esc(dayDiff(j.date)===0?"":shortDate(j.date))}</div><div class="main"><div class="t">${esc(j.location||j.customer||j.job_id)}</div><div class="s">${esc([j.job_type, j.subcon||j.technician].filter(Boolean).join(" · "))}</div></div>${pill(j.status)}</div>`;
   let jh="";
   if(grp.lewat.length) jh+=`<div class="grp">Tertunggak</div>`+grp.lewat.map(jobRow).join("");
   jh+=`<div class="grp">Hari ini</div>`+(grp.hari.length?grp.hari.map(jobRow).join(""):`<div class="empty">Tiada kerja hari ini.</div>`);
+  if(grp.lepas.length) jh+=`<div class="grp">Siap semalam</div>`+grp.lepas.map(jobRow).join("");
   if(grp.depan.length) jh+=`<div class="grp">7 hari akan datang</div>`+grp.depan.sort((a,b)=>a.date<b.date?-1:1).map(jobRow).join("");
   h += `<section class="sec" id="sJobs"><div class="sh"><h2>Kerja</h2><small>Dikemas kini ${esc(d.generated||"")}</small></div><div class="card">${jh}</div></section>`;
   // due

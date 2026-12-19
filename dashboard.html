@@ -34,6 +34,33 @@ main{padding:16px;max-width:720px;margin:0 auto}
 .tile b{font-size:32px;line-height:1;font-weight:700;letter-spacing:-.03em}
 .tile span{font-size:13px;color:var(--mut)}
 .tile.warn b{color:var(--amb)}.tile.bad b{color:var(--bad)}.tile.ok b{color:var(--ok)}
+.nextc{margin-top:-34px}
+.nextc .nh{display:flex;justify-content:space-between;align-items:baseline;padding:16px 16px 6px;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.nextc .nh small{font-size:13px;font-weight:500;color:var(--mut)}
+.nx{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:.5px solid var(--line)}
+.nh+.nx{border-top:0}.nx:last-child{padding-bottom:16px}
+.nx .main{flex:1;min-width:0}.nx .t{font-weight:600;line-height:1.3}.nx .s{font-size:14px;color:var(--mut);margin-top:2px}
+.nx .dot{flex:none;width:30px;height:30px;border-radius:99px;display:grid;place-items:center;font-weight:700;font-size:15px;background:var(--infbg);color:var(--blue)}
+.nx.bad .dot{background:var(--badbg);color:var(--bad)}.nx.amb .dot{background:var(--ambbg);color:var(--amb)}.nx.ok .dot{background:var(--okbg);color:var(--ok)}
+.nx button{flex:none;min-height:40px;padding:8px 14px;font-size:14px}
+.chart{padding:16px}
+.chart .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+.chart .ch span{font-weight:600}.chart .ch b{font-size:14px;font-weight:500;color:var(--mut)}
+.seg{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;background:var(--fill)}
+.seg i{display:block;min-width:6px}
+.leg{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.leg li{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);min-height:28px}
+.leg li[role=button]{cursor:pointer}
+.leg li i{width:10px;height:10px;border-radius:3px;flex:none}
+.leg li b{margin-left:auto;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.s-ns{background:light-dark(#aeaeb2,#636366)}.s-way{background:var(--blue)}.s-site{background:light-dark(#c77700,#ffb340)}.s-done{background:light-dark(#2e9e4b,#30d158)}.s-amb{background:light-dark(#c77700,#ffb340)}.s-bad{background:light-dark(#d93a2f,#ff6961)}.seg .none{background:var(--fill)}
+details.more{background:var(--card);border-radius:20px;box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden;scroll-margin-top:12px}
+details.more>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px;min-height:56px;font-weight:600;cursor:pointer}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary small{margin-left:auto;font-weight:500;color:var(--mut);font-size:14px}
+details.more>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s var(--ease);flex:none;margin-left:4px}
+details.more[open]>summary::after{transform:rotate(225deg)}
+details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--line)}
 .sec{margin-bottom:22px;animation:lvIn .3s var(--ease)}
 .sh{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px 8px}
 .sh h2{font-size:20px;font-weight:700}
@@ -253,11 +280,7 @@ function bossHome(note){
   const overdue=d.due.filter(u=>u.days<0).length;
   const unInvTotal=d.uninvoiced.reduce((s,j)=>s+(Number(String(j.amount||"").replace(/[^\d.]/g,""))||0),0);
   const newLeads=d.leads.bookings.length+d.leads.fresh.length;
-  let h = `<div class="tiles">
-    <button class="tile" data-go="sJobs"><b>${today.length}</b><span>Jobs today</span></button>
-    <button class="tile ${overdue?"bad":d.due.length?"warn":""}" data-go="sDue"><b>${d.due.length}</b><span>Units due for service${overdue?" · "+overdue+" overdue":""}</span></button>
-    <button class="tile ${d.uninvoiced.length?"warn":""}" data-go="sInv"><b>${d.uninvoiced.length}</b><span>Done, not invoiced</span></button>
-    <button class="tile ${newLeads?"ok":""}" data-go="sLeads"><b>${newLeads}</b><span>New leads & bookings</span></button></div>`+(note||"");
+  let h = nextCard(d, today) + (note||"") + jobsChart(d) + unitsChart(d) + `<div class="grp" style="padding:6px 4px 10px">Details</div>`;
   // jobs
   const grp={lewat:[],hari:[],depan:[],lepas:[]};
   d.jobs.forEach(j=>{ const n=dayDiff(j.date); if(n!==null && n<0 && !DONE.includes(j.status)) grp.lewat.push(j); else if(n===0 || n===null) grp.hari.push(j); else if(n>0) grp.depan.push(j); else grp.lepas.push(j); });
@@ -267,11 +290,11 @@ function bossHome(note){
   jh+=`<div class="grp">Today</div>`+(grp.hari.length?grp.hari.map(jobRow).join(""):`<div class="empty">No jobs today.</div>`);
   if(grp.lepas.length) jh+=`<div class="grp">Done yesterday</div>`+grp.lepas.map(jobRow).join("");
   if(grp.depan.length) jh+=`<div class="grp">Next 7 days</div>`+grp.depan.sort((a,b)=>a.date<b.date?-1:1).map(jobRow).join("");
-  h += `<section class="sec" id="sJobs"><div class="sh"><h2>Jobs</h2><small>Updated ${esc(d.generated||"")}</small></div><div class="card">${jh}</div></section>`;
+  h += `<details class="more" id="sJobs"><summary>Jobs<small>${d.jobs.length} · updated ${esc(d.generated||"")}</small></summary><div class="card">${jh}</div></details>`;
   // due
-  h += `<section class="sec" id="sDue"><div class="sh"><h2>Due for service</h2><small>Next 30 days</small></div><div class="card">${d.due.length?d.due.map(dueRow).join(""):`<div class="empty">No units due for service in the next 30 days.</div>`}</div></section>`;
+  h += `<details class="more" id="sDue"><summary>Due for service<small>${d.due.length} in 30 days</small></summary><div class="card">${d.due.length?d.due.map(dueRow).join(""):`<div class="empty">No units due for service in the next 30 days.</div>`}</div></details>`;
   // uninvoiced
-  h += `<section class="sec" id="sInv"><div class="sh"><h2>Not invoiced</h2><small>${d.uninvoiced.length?"Total "+rm(unInvTotal):""}</small></div><div class="card">${d.uninvoiced.length?d.uninvoiced.map(j=>`<div class="row"><div class="main"><div class="t">${esc(j.customer||j.location||j.job_id)}</div><div class="s">${esc([j.job_id, shortDate(j.date), j.job_type].filter(Boolean).join(" · "))}</div></div><span class="amt">${rm(j.amount)}</span></div>`).join(""):`<div class="empty">Every finished job has an invoice.</div>`}</div></section>`;
+  h += `<details class="more" id="sInv"><summary>Not invoiced<small>${d.uninvoiced.length?d.uninvoiced.length+" · "+rm(unInvTotal):"0"}</small></summary><div class="card">${d.uninvoiced.length?d.uninvoiced.map(j=>`<div class="row"><div class="main"><div class="t">${esc(j.customer||j.location||j.job_id)}</div><div class="s">${esc([j.job_id, shortDate(j.date), j.job_type].filter(Boolean).join(" · "))}</div></div><span class="amt">${rm(j.amount)}</span></div>`).join(""):`<div class="empty">Every finished job has an invoice.</div>`}</div></details>`;
   // leads
   const L=d.leads; const stages=Object.keys(L.stages||{}).map(k=>`<span class="stat">${esc(k)} ${L.stages[k]}</span>`).join("");
   let lh="";
@@ -279,10 +302,51 @@ function bossHome(note){
   if(L.fresh.length) lh+=`<div class="grp">Leads from the last 7 days</div>`+L.fresh.map(l=>`<div class="row"><div class="main"><div class="t">${esc(l.name)}</div><div class="s">${esc([l.stage, l.source, l.area].filter(Boolean).join(" · "))}</div></div></div>`).join("");
   if(!lh) lh=`<div class="empty">No new bookings or leads this week.</div>`;
   lh+=`<div class="chips">${stages}${L.action_today?`<span class="stat" style="background:var(--ambbg);color:var(--amb)">${L.action_today} need follow-up today</span>`:""}</div>`;
-  h += `<section class="sec" id="sLeads"><div class="sh"><h2>Leads & bookings</h2></div><div class="card">${lh}</div></section>`;
+  h += `<details class="more" id="sLeads"><summary>Leads & bookings<small>${newLeads} new</small></summary><div class="card">${lh}</div></details>`;
   // reports
-  h += `<section class="sec"><div class="sh"><h2>Latest service reports</h2></div><div class="card">${d.reports.length?d.reports.map(r=>`<div class="row"><div class="when"><b>${esc(shortDate(r.date))}</b></div><div class="main"><div class="t">${esc(r.customer||r.job_id||r.report_id)}</div><div class="s">${esc([r.unit, r.technician].filter(Boolean).join(" · "))}</div></div>${r.condition?`<span class="pill ${r.condition==="Good"?"ok":r.condition==="Critical"?"bad":"on"}">${esc(r.condition==="Needs Attention"?"Needs attention":r.condition)}</span>`:""}</div>`).join(""):`<div class="empty">No reports in FM Master yet.</div>`}</div></section>`;
+  h += `<details class="more" id="sRep"><summary>Service reports<small>${d.reports.length} latest</small></summary><div class="card">${d.reports.length?d.reports.map(r=>`<div class="row"><div class="when"><b>${esc(shortDate(r.date))}</b></div><div class="main"><div class="t">${esc(r.customer||r.job_id||r.report_id)}</div><div class="s">${esc([r.unit, r.technician].filter(Boolean).join(" · "))}</div></div>${r.condition?`<span class="pill ${r.condition==="Good"?"ok":r.condition==="Critical"?"bad":"on"}">${esc(r.condition==="Needs Attention"?"Needs attention":r.condition)}</span>`:""}</div>`).join(""):`<div class="empty">No reports in FM Master yet.</div>`}</div></details>`;
   return h;
+}
+/* next to do: what needs the admin now, most urgent first */
+function nextCard(d, today){
+  const it=[], late=d.jobs.filter(j=>{ const n=dayDiff(j.date); return n!==null && n<0 && !DONE.includes(j.status); });
+  const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+  if(late.length) it.push({lv:"bad",t:plural(late.length,"job")+" past the date and not done",s:esc(late[0].location||late[0].customer||late[0].job_id)+" · ask the vendor or reschedule",b:"See jobs",go:"sJobs"});
+  const od=d.due.filter(u=>u.days<0 && !u.reminded);
+  if(od.length) it.push({lv:"bad",t:"Remind "+plural(od.length,"customer")+": service overdue",s:esc(od[0].location||od[0].customer||"")+(od.length>1?" and "+(od.length-1)+" more":""),b:"Remind",go:"sDue"});
+  const bk=d.leads.bookings;
+  if(bk.length) it.push({lv:"amb",t:"Reply to "+plural(bk.length,"booking"),s:esc(bk[0].name||"")+(bk[0].service?" · "+esc(bk[0].service):""),b:bk[0].phone?"WhatsApp":"See bookings",wa:bk[0].phone||"",go:"sLeads"});
+  if(d.leads.action_today) it.push({lv:"amb",t:"Follow up "+plural(d.leads.action_today,"lead")+" today",s:"From your leads list",b:"See leads",go:"sLeads"});
+  const open=today.filter(j=>!DONE.includes(j.status));
+  open.forEach(j=>{ const st=ST[j.status||""]||[j.status||"Not started"]; it.push({lv:"go",k:1,t:"Today "+esc(j.slot||"")+": "+esc(j.location||j.customer||j.job_id),s:esc([j.subcon||j.technician, st[0]].filter(Boolean).join(" · ")),b:"See job",go:"sJobs"}); });
+  if(d.uninvoiced.length){ const tot=d.uninvoiced.reduce((s,j)=>s+(Number(String(j.amount||"").replace(/[^\d.]/g,""))||0),0); it.push({lv:"amb",t:"Invoice "+plural(d.uninvoiced.length,"finished job"),s:(tot?rm(tot)+" waiting to be billed":"Amounts not filled in yet"),b:"See list",go:"sInv"}); }
+  const soon=d.due.filter(u=>u.days>=0 && !u.reminded);
+  if(soon.length) it.push({lv:"go",t:plural(soon.length,"unit")+" due for service in 30 days",s:"Remind customers early to book the slot",b:"See units",go:"sDue"});
+  const rank=x=>x.lv==="bad"?0:x.k?1:x.lv==="amb"?2:3; it.sort((a,b)=>rank(a)-rank(b));
+  const top=it.slice(0,3), rest=it.length-top.length;
+  const ico={bad:"!",amb:"•",go:"›"};
+  const body = top.length ? top.map(x=>`<div class="nx ${x.lv}"><span class="dot" aria-hidden="true">${ico[x.lv]}</span><div class="main"><div class="t">${x.t}</div><div class="s">${x.s}</div></div><button class="${x.lv==="go"?"":"pri"}" ${x.wa?`data-wab="${esc(x.wa)}"`:`data-go="${x.go}"`}>${esc(x.b)}</button></div>`).join("")
+    : `<div class="nx ok"><span class="dot" aria-hidden="true">✓</span><div class="main"><div class="t">All clear</div><div class="s">Nothing needs you right now.</div></div></div>`;
+  return `<section class="sec nextc"><div class="card"><div class="nh">Next to do${rest>0?`<small>+${rest} more</small>`:""}</div>${body}</div></section>`;
+}
+/* one segmented bar: parts of a whole, labelled in a legend with counts */
+function segBar(title, head, parts){
+  const tot=parts.reduce((s,p)=>s+p.n,0);
+  const bar = tot ? parts.filter(p=>p.n).map(p=>`<i class="${p.c}" style="flex:${p.n}" title="${esc(p.l)}: ${p.n}"></i>`).join("") : `<i class="none" style="flex:1"></i>`;
+  const leg = parts.map(p=>`<li${p.go?` data-go="${p.go}" role="button" tabindex="0"`:""}><i class="${p.c}"></i>${esc(p.l)}<b>${p.n}</b></li>`).join("");
+  return `<section class="sec"><div class="card chart"><div class="ch"><span>${esc(title)}</span><b>${head}</b></div><div class="seg" role="img" aria-label="${esc(title)}: ${parts.map(p=>p.l+" "+p.n).join(", ")}">${bar}</div><ul class="leg">${leg}</ul></div></section>`;
+}
+function jobsChart(d){
+  const wk=d.jobs.filter(j=>{ const n=dayDiff(j.date); return n===null || n<=7; });
+  const c={ns:0,way:0,site:0,done:0}; wk.forEach(j=>{ const s=j.status||""; if(DONE.includes(s)) c.done++; else if(s==="On The Way") c.way++; else if(s==="In Progress") c.site++; else c.ns++; });
+  return segBar("Jobs this week", wk.length?c.done+" of "+wk.length+" done":"No jobs", [
+    {l:"Not started",n:c.ns,c:"s-ns",go:"sJobs"},{l:"On the way",n:c.way,c:"s-way",go:"sJobs"},{l:"On site",n:c.site,c:"s-site",go:"sJobs"},{l:"Done",n:c.done,c:"s-done",go:"sJobs"}]);
+}
+function unitsChart(d){
+  const all=(d.units&&d.units.length)?d.units:d.due; const c={od:0,due:0,ok:0,nd:0};
+  all.forEach(u=>{ if(u.days==null) c.nd++; else if(u.days<0) c.od++; else if(u.days<=30) c.due++; else c.ok++; });
+  return segBar("Aircond units", all.length?(c.ok+" of "+all.length+" up to date"):"No units yet", [
+    {l:"Overdue",n:c.od,c:"s-bad",go:"sDue"},{l:"Due in 30 days",n:c.due,c:"s-amb",go:"sDue"},{l:"Up to date",n:c.ok,c:"s-done"},{l:"No service date",n:c.nd,c:"s-ns"}]);
 }
 function dueRow(u){
   const n=u.days, lbl = n<0 ? (-n)+" days overdue" : n===0 ? "Due today" : "Due in "+n+" days";
@@ -290,7 +354,8 @@ function dueRow(u){
     <div class="acts"><button class="pri" data-wa="${esc(u.asset_id)}">WhatsApp</button>${u.reminded?"":`<button data-rem="${esc(u.asset_id)}" aria-label="Mark as reminded">Reminded</button>`}</div></div>`;
 }
 function bindBoss(){
-  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const e=document.getElementById(b.dataset.go); if(e) e.scrollIntoView({behavior:"smooth",block:"start"}); });
+  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const e=document.getElementById(b.dataset.go); if(e){ if(e.tagName==="DETAILS") e.open=true; e.scrollIntoView({behavior:"smooth",block:"start"}); } });
+  document.querySelectorAll("[data-wab]").forEach(b=>b.onclick=()=>window.open(waLink(b.dataset.wab),"_blank","noopener"));
   document.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>remindWa(b.dataset.wa));
   document.querySelectorAll("[data-rem]").forEach(b=>b.onclick=()=>markReminded(b.dataset.rem));
   const s=$("#uq"); if(s){ s.oninput=()=>{ unitQuery=s.value; $("#ulist").innerHTML=unitList(); bindUnitRows(); }; }

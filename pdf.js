@@ -10,7 +10,20 @@
     { k: "luar", t: "Cuci unit luar (kompresor)", en: "Outdoor unit cleaning", slots: ["Sebelum", "Selepas"] },
     { k: "suhu", t: "Semakan suhu", en: "Temperature check", slots: ["Selepas servis"] }
   ];
-  var JOBS = ["Cleaning and service - canvass", "Cleaning and service - top overhaul", "Cleaning and service - major overhaul", "Repair", "Gas topup", "Installation", "Pemeriksaan"];
+  /* v9: relocation job (pindah unit) has its own work steps */
+  var RELO = [
+    { k: "asal", t: "Lokasi asal", en: "Old location", slots: ["Sebelum kerja"] },
+    { k: "pumpdown", t: "Pump down gas", en: "Pump down", slots: ["Bacaan / bukti"] },
+    { k: "tanggal", t: "Tanggal unit", en: "Dismantle unit", slots: ["Semasa kerja"] },
+    { k: "baru", t: "Lokasi baru & bracket", en: "New location & bracket", slots: ["Sebelum", "Selepas"] },
+    { k: "paip", t: "Paip & insulasi", en: "Piping & insulation", slots: ["Sebelum", "Selepas"] },
+    { k: "vakum", t: "Vakum sistem", en: "Vacuum", slots: ["Bacaan / bukti"] },
+    { k: "bocor", t: "Ujian kebocoran", en: "Leak test", slots: ["Bacaan / bukti"] },
+    { k: "ujian", t: "Uji jalan & suhu", en: "Test run & temperature", slots: ["Selepas kerja"] },
+    { k: "kemas", t: "Kemas tapak", en: "Site clean-up", slots: ["Selepas kerja"] }
+  ];
+  function stepsFor(mode) { return mode === "pindah" ? RELO : STEPS; }
+  var JOBS = ["Cleaning and service - canvass", "Cleaning and service - top overhaul", "Cleaning and service - major overhaul", "Repair", "Gas topup", "Installation", "Relocation", "Pemeriksaan"];
   var INSP = {
     slots: ["Masalah ditemui", "Bacaan / bukti"],
     symptoms: ["Tidak sejuk / kurang sejuk", "Bocor air", "Bunyi bising", "Bau tidak menyenangkan", "Tidak hidup", "Mati sendiri / trip", "Berais / beku", "Lampu berkelip / kod ralat", "Remote tidak berfungsi", "Lain-lain"],
@@ -43,9 +56,10 @@
     opts = opts || {};
     var brand = opts.brand || "Levchill";
     var insp = r.mode === "periksa";
-    var TITLE = insp ? "AIRCOND INSPECTION REPORT" : "AIRCOND SERVICE REPORT";
-    var TITLE_EN = insp ? "Laporan Pemeriksaan Aircond" : "Laporan Servis Aircond";
-    var SHORT = insp ? "INSPECTION REPORT" : "SERVICE REPORT";
+    var relo = r.mode === "pindah", SS = stepsFor(r.mode);
+    var TITLE = insp ? "AIRCOND INSPECTION REPORT" : relo ? "AIRCOND RELOCATION REPORT" : "AIRCOND SERVICE REPORT";
+    var TITLE_EN = insp ? "Laporan Pemeriksaan Aircond" : relo ? "Laporan Pindah Unit Aircond" : "Laporan Servis Aircond";
+    var SHORT = insp ? "INSPECTION REPORT" : relo ? "RELOCATION REPORT" : "SERVICE REPORT";
     var doc = new jsPDF({ unit: "mm", format: "a4" });
     var W = 210, H = 297, M = 12, CW = W - 2 * M, y = 0;
     var BOTTOM = H - 16;
@@ -140,12 +154,13 @@
 
     var units = r.units || [];
     section("2.  UNITS & READINGS  /  UNIT & BACAAN");
-    table(["No.", "Location\nLokasi", "Brand / model\nJenama / model", "HP", "Type\nJenis", "Gas"],
-      units.map(function (u, i) { return [String(i + 1), B(u.loc), [B(brandOf(u)), s(u.model)].filter(Boolean).join(" "), s(u.hp), B(u.type), B(u.refrig)]; }),
+    function locOf(u) { return B(u.loc) + (relo && s(u.newLoc) ? "  >  " + B(u.newLoc) : ""); }
+    table(["No.", relo ? "Old > new location\nLokasi asal > baru" : "Location\nLokasi", "Brand / model\nJenama / model", "HP", "Type\nJenis", "Gas"],
+      units.map(function (u, i) { return [String(i + 1), locOf(u), [B(brandOf(u)), s(u.model)].filter(Boolean).join(" "), s(u.hp), B(u.type), B(u.refrig)]; }),
       { 0: { cellWidth: 10 }, 3: { cellWidth: 12 } });
     if (insp) table(["No.", "Gas pressure (psi)\nTekanan gas", "Air out temp. (°C)\nSuhu udara keluar", "Current (A)\nArus"],
       units.map(function (u, i) { return [String(i + 1), s(u.psiB), s(u.temp), s(u.amp)]; }), { 0: { cellWidth: 10 } });
-    else table(["No.", "Pressure before (psi)\nTekanan sebelum", "Pressure after (psi)\nTekanan selepas", "Gas topped up\nTambah gas", "Air out temp. (°C)\nSuhu udara keluar", "Current (A)\nArus"],
+    else table(["No.", relo ? "Pressure before move (psi)\nTekanan asal" : "Pressure before (psi)\nTekanan sebelum", relo ? "Pressure after move (psi)\nTekanan selepas pindah" : "Pressure after (psi)\nTekanan selepas", "Gas topped up\nTambah gas", "Air out temp. (°C)\nSuhu udara keluar", "Current (A)\nArus"],
       units.map(function (u, i) { return [String(i + 1), s(u.psiB), s(u.psiA), u.topup === "ya" ? "Yes / Ya" : (u.topup === "tidak" ? "No / Tidak" : ""), s(u.temp), s(u.amp)]; }),
       { 0: { cellWidth: 10 } });
     if (insp) table(["No.", "Current condition\nKeadaan semasa"],
@@ -164,7 +179,7 @@
       units.forEach(function (u, ui) {
         need(60);
         doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor.apply(doc, NAVY);
-        doc.text("Unit " + (ui + 1) + "  –  " + (B(u.loc) || "Unit"), M, y + 4);
+        doc.text("Unit " + (ui + 1) + "  –  " + (locOf(u) || "Unit"), M, y + 4);
         doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor.apply(doc, GREY);
         var ul = unitLabel(u); if (ul) doc.text(ul, M, y + 8.5);
         y += 11;
@@ -187,18 +202,18 @@
     units.forEach(function (u, ui) {
       need(72);
       doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor.apply(doc, NAVY);
-      doc.text("Unit " + (ui + 1) + "  –  " + (B(u.loc) || "Unit"), M, y + 4);
+      doc.text("Unit " + (ui + 1) + "  –  " + (locOf(u) || "Unit"), M, y + 4);
       doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor.apply(doc, GREY);
       var ul = unitLabel(u); if (ul) doc.text(ul, M, y + 8.5);
       y += 11;
       var steps = u.steps || {};
-      var rows = STEPS.map(function (st) {
+      var rows = SS.map(function (st) {
         var v = steps[st.k] || {};
         return [st.en + "\n" + st.t, v.done ? "Done\nDibuat" : "-", s(v.note)];
       });
       table(["Step\nLangkah", "Status", "Note\nCatatan"], rows, { 0: { cellWidth: 56 }, 1: { cellWidth: 18 } },
         { didParseCell: function (d) { if (d.section === "body" && d.column.index === 1 && d.cell.raw === "Done\nDibuat") { d.cell.styles.textColor = [22, 128, 61]; d.cell.styles.fontStyle = "bold"; } } });
-      STEPS.forEach(function (st) {
+      SS.forEach(function (st) {
         var v = steps[st.k] || {};
         var pics = (v.photos || []).map(function (p, i) { return { data: p ? img(p) : null, label: P(st.slots[i] || ""), tag: [ui, st.k, i] }; }).filter(function (p) { return p.data; });
         if (!pics.length) return;
@@ -210,8 +225,8 @@
         doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor.apply(doc, GREY);
         doc.text(st.t, M + tw0 + 3, y + 4);
         var extra = "";
-        if (st.k === "gas" && (u.psiB || u.psiA)) extra = "Before " + (s(u.psiB) || "-") + " psi, after " + (s(u.psiA) || "-") + " psi" + (u.topup === "ya" ? ", gas topped up" : u.topup === "tidak" ? ", no gas added" : "");
-        if (st.k === "suhu" && u.temp) extra = "Air out temperature: " + s(u.temp) + " °C";
+        if ((st.k === "gas" || st.k === "ujian") && (u.psiB || u.psiA)) extra = "Before " + (s(u.psiB) || "-") + " psi, after " + (s(u.psiA) || "-") + " psi" + (u.topup === "ya" ? ", gas topped up" : u.topup === "tidak" ? ", no gas added" : "");
+        if ((st.k === "suhu" || st.k === "ujian") && u.temp) extra = (extra ? extra + ", air out " : "Air out temperature: ") + s(u.temp) + " °C";
         if (extra) { doc.setTextColor.apply(doc, NAVY); doc.setFont("helvetica", "bold"); doc.text(extra, W - M, y + 4, { align: "right" }); }
         y += 6.5;
         pics.forEach(function (p, i) { photo(p.data, p.label, M + i * (bw + 6), y, bw, bh, p.tag); });
@@ -284,22 +299,22 @@
     /* v3: machine-readable summary for the "laporan jadi post" flow. No customer name, phone or address. */
     try {
       var post = {
-        v: 1, no: s(r.no), date: s(r.date), mode: insp ? "periksa" : "servis", draft: !!opts.draft,
+        v: 1, no: s(r.no), date: s(r.date), mode: insp ? "periksa" : relo ? "pindah" : "servis", draft: !!opts.draft,
         mediaOk: !!r.mediaOk, jobs: r.jobs || [],
         units: units.map(function (u) {
           var st = u.steps || {};
           return { brand: brandOf(u), hp: s(u.hp), type: s(u.type), refrig: s(u.refrig), condB: s(u.condB), condA: s(u.condA),
             psiB: s(u.psiB), psiA: s(u.psiA), topup: s(u.topup), temp: s(u.temp),
-            done: STEPS.filter(function (x) { return (st[x.k] || {}).done; }).map(function (x) { return x.k; }),
+            done: SS.filter(function (x) { return (st[x.k] || {}).done; }).map(function (x) { return x.k; }),
             findings: u.findings || [], actions: u.actions || [] };
         }),
         imgs: seq
       };
       var js = JSON.stringify(post), b64 = (typeof btoa === "function") ? btoa(unescape(encodeURIComponent(js))) : Buffer.from(js, "utf8").toString("base64");
-      doc.setProperties({ title: (insp ? "Laporan pemeriksaan " : "Laporan servis ") + s(r.no), subject: "Levchill", creator: "Levchill laporan v8", keywords: "LVPOST1:" + b64 });
+      doc.setProperties({ title: (insp ? "Laporan pemeriksaan " : relo ? "Laporan pindah unit " : "Laporan servis ") + s(r.no), subject: "Levchill", creator: "Levchill laporan v8", keywords: "LVPOST1:" + b64 });
     } catch (e) {}
     return doc;
   }
 
-  g.LVPDF = { build: build, STEPS: STEPS, JOBS: JOBS, INSP: INSP, CONDS: CONDS, brandOf: brandOf };
+  g.LVPDF = { build: build, STEPS: STEPS, RELO: RELO, stepsFor: stepsFor, JOBS: JOBS, INSP: INSP, CONDS: CONDS, brandOf: brandOf };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -13,3 +13,7 @@ The dashboard is now connected to FM Master through the Levchill Dashboard Apps 
 ## Bilingual report (v8, 19 Dec 2026)
 
 The service report form and its PDF now show English first with Malay underneath. Saved report data keeps its Malay values, so old drafts and the report-to-post flow keep working. Wording lives in `i18n.js`.
+
+## Relocation report (v9, 19 Dec 2026)
+
+New report type: Relocation (Pindah unit), with its own work steps and before/after photos: old location, pump down, dismantle, new location & bracket, piping & insulation, vacuum, leak test, test run, site clean-up. Each unit has an old and a new location. A dashboard job whose type says Relocation opens the form straight in this mode. Relocation reports are not turned into social posts.

@@ -373,7 +373,7 @@ async function saveUnit(){
 
 /* ---- subkon ---- */
 function localReports(){ try{ return Object.values(JSON.parse(localStorage.getItem("lv-reports")||"{}")); }catch(e){ return []; } }
-function reportLink(j){ const p=new URLSearchParams({from:"dashboard", job:j.job_id||"", client:j.customer||"", premises:[j.location,j.address].filter(Boolean).join(", "), contact:j.contact||"", phone:j.phone||"", tech:j.technician||""}); return "index.html?"+p.toString(); }
+function reportLink(j){ const p=new URLSearchParams({from:"dashboard", job:j.job_id||"", client:j.customer||"", premises:[j.location,j.address].filter(Boolean).join(", "), contact:j.contact||"", phone:j.phone||"", tech:j.technician||""}); if(/relocat|pindah/i.test(j.job_type||"")) p.set("mode","pindah"); return "index.html?"+p.toString(); }
 function subkonHome(){
   const d=data, todays=d.jobs.filter(j=>{ const n=dayDiff(j.date); return n===null || n<=0; }), later=d.jobs.filter(j=>dayDiff(j.date)>0).sort((a,b)=>a.date<b.date?-1:1);
   let h=`<section class="sec"><div class="sh"><h2>Today's jobs</h2><small>${todays.length} ${todays.length===1?"job":"jobs"}</small></div>`;

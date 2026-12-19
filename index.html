@@ -108,8 +108,8 @@ input.ck:checked{background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http
 .part{display:grid;grid-template-columns:minmax(0,1fr) 110px 48px;gap:8px;margin-bottom:8px}
 .part button{padding:0}
 [hidden]{display:none!important}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.seg button{border-radius:14px;font-size:15px;line-height:1.3;padding:12px;text-align:start}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.seg button{border-radius:14px;font-size:15px;line-height:1.3;padding:12px 10px;text-align:start}
 .seg button small{font-weight:400;color:var(--mut)}
 .seg button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
 .seg button[aria-pressed=true] small{color:#c8d8eb}
@@ -238,12 +238,14 @@ h2 .bi .ms{font-size:.62em;margin-top:2px}
 {
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const STEPS = LVPDF.STEPS, INSP = LVPDF.INSP, CONDS = LVPDF.CONDS, JOBS = LVPDF.JOBS.filter(j=>j!=="Pemeriksaan");
+const STEPS = LVPDF.STEPS, RELO = LVPDF.RELO, ALLST = STEPS.concat(RELO), SF = r => LVPDF.stepsFor(r && r.mode), INSP = LVPDF.INSP, CONDS = LVPDF.CONDS, JOBS = LVPDF.JOBS.filter(j=>j!=="Pemeriksaan");
 const HP = ["1.0","1.5","2.0","2.5","3.0","4.0","5.0"], TYPES = ["Dinding","Siling","Kaset","Ducted","Berdiri","Lain-lain"], REF = ["R32","R410A","R22","Tidak pasti"];
 const WAR = ["","7 hari","14 hari","30 hari","90 hari"];
 const BRANDS = ["Daikin","Panasonic","Mitsubishi Electric","Midea","York","Acson","LG","Samsung","Sharp","Toshiba","Gree","Hisense","Haier","Carrier","Lain-lain"];
 const LOCS = ["Ruang menunggu","Kaunter","Bilik doktor 1","Bilik doktor 2","Bilik rawatan","Farmasi","Makmal","Stor","Pejabat","Bilik mesyuarat","Ruang tamu","Bilik tidur utama","Bilik tidur 2"];
-const PARTS = ["Gas R32","Gas R410A","Gas R22","Kapasitor kipas","Kapasitor kompresor","Paip salur air","Pam air (pump)","Cecair chemical wash","Motor kipas","Sensor suhu","Remote","Bracket unit luar","Pita insulasi"];
+const PARTS = ["Gas R32","Gas R410A","Gas R22","Kapasitor kipas","Kapasitor kompresor","Paip salur air","Pam air (pump)","Cecair chemical wash","Motor kipas","Sensor suhu","Remote","Bracket unit luar","Pita insulasi","Paip tembaga (tambahan)","Bracket unit luar baru"];
+const QISSUE_R = ["Tiada kebocoran ditemui","Vakum 15 minit, tiada kebocoran","Ujian tekanan nitrogen lulus","Unit diuji, sejuk normal","Gas rendah","Sediakan akses ke unit luar"];
+const QREC_R = ["Pantau sambungan paip selepas 1 minggu","Servis setiap 3 bulan","Semak kebocoran gas"];
 const QISSUE = ["Filter sangat kotor","Coil kotor","Salur air tersumbat","Gas rendah","Kapasitor lemah","Bunyi bising","Bocor air","Tiada masalah ditemui"];
 const QREC = ["Servis setiap 3 bulan","Chemical wash dicadang","Semak kebocoran gas","Tukar kapasitor","Pasang pam air","Sediakan akses ke unit luar","Pertimbang tukar unit (usia / kos baiki tinggi)"];
 const RANGE = {psiB:[20,200,"psi"], psiA:[20,200,"psi"], temp:[4,30,"°C"], amp:[0.3,40,"A"]};
@@ -280,10 +282,10 @@ function fmtDate(v){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||""); return m ?
 function addMonths(iso, n){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||today()); const d=new Date(+m[1], +m[2]-1+n, +m[3]); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
 function stamp(){ const d=new Date(); return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()+", "+pad(d.getHours())+":"+pad(d.getMinutes()); }
 function ago(ms){ if(!ms) return ""; const d=new Date(ms), t=new Date(); return (d.toDateString()===t.toDateString()?"hari ini ":pad(d.getDate())+"/"+pad(d.getMonth()+1)+" ")+pad(d.getHours())+":"+pad(d.getMinutes()); }
-function newUnit(){ const steps={}; STEPS.forEach(s=>steps[s.k]={done:false,photos:[],note:""}); return {id:"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),loc:"",brand:"",brandX:"",model:"",hp:"",type:"",refrig:"",psiB:"",psiA:"",topup:"",temp:"",amp:"",condB:"",condA:"",steps,symptoms:[],checks:[],findings:[],actions:[],urgency:"",insp:{photos:[],note:""}}; }
+function newUnit(){ const steps={}; ALLST.forEach(s=>steps[s.k]={done:false,photos:[],note:""}); return {id:"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),loc:"",newLoc:"",brand:"",brandX:"",model:"",hp:"",type:"",refrig:"",psiB:"",psiA:"",topup:"",temp:"",amp:"",condB:"",condA:"",steps,symptoms:[],checks:[],findings:[],actions:[],urgency:"",insp:{photos:[],note:""}}; }
 function lastTech(){ try{ return localStorage.getItem("lv-tech")||""; }catch(e){ return ""; } }
 function stepOf(u,k){ if(k==="insp"){ u.insp=u.insp||{photos:[],note:""}; return u.insp; } u.steps[k]=u.steps[k]||{done:false,photos:[],note:""}; return u.steps[k]; }
-function slotsOf(k){ return k==="insp" ? INSP.slots : STEPS.find(x=>x.k===k).slots; }
+function slotsOf(k){ return k==="insp" ? INSP.slots : ALLST.find(x=>x.k===k).slots; }
 function nextNo(date){ const d=(date||today()).replace(/-/g,"").slice(2); const n=Object.values(reports).filter(r=>(r.no||"").includes(d)).length+1; return "LV-"+d+"-"+pad(n); }
 function newReport(){ const date=today(); return {id:"r"+Date.now().toString(36), mode:"servis", status:"draf", sec:0, no:nextNo(date), date, client:"", premises:"", contact:"", phone:"", tech:lastTech(), arrive:nowTime(), finish:"", jobs:[], units:[newUnit()], issues:"", parts:[], recs:"", next:"", warranty:"", mediaOk:false, techSignImg:null, techSignedAt:"", signName:"", signImg:null, signedAt:"", createdAt:Date.now(), updatedAt:Date.now()}; }
 const isSent = r => r && r.status==="dihantar";
@@ -327,7 +329,7 @@ function checks(r){
     add(n+": lokasi unit",1,String(u.loc||"").trim());
     add(n+": jenama",1,u.brand);
     if(insp){ add(n+": punca / penemuan",1,(u.findings||[]).length); add(n+": tindakan dicadang",1,(u.actions||[]).length); add(n+": keutamaan",1,u.urgency); if(!((u.insp||{}).photos||[]).some(Boolean)) w.push({t:n+": tiada gambar masalah",s:1}); }
-    else { const st=u.steps||{}; add(n+": tanda langkah yang siap",1,STEPS.some(s=>(st[s.k]||{}).done)); const noPic=STEPS.filter(s=>(st[s.k]||{}).done && s.slots.length>1 && !((st[s.k].photos||[])[1])).map(s=>s.t.toLowerCase()); if(noPic.length) w.push({t:n+": tiada gambar selepas untuk "+noPic.join(", "),s:1}); if(u.topup==="ya") add(n+": tekanan selepas tambah gas",1,u.psiA); }
+    else { const st=u.steps||{}; add(n+": tanda langkah yang siap",1,SF(r).some(s=>(st[s.k]||{}).done)); const noPic=SF(r).filter(s=>(st[s.k]||{}).done && s.slots.length>1 && !((st[s.k].photos||[])[1])).map(s=>s.t.toLowerCase()); if(noPic.length) w.push({t:n+": tiada gambar selepas untuk "+noPic.join(", "),s:1}); if(u.topup==="ya") add(n+": tekanan selepas tambah gas",1,u.psiA); }
     Object.keys(RANGE).forEach(f=>{ if(rangeMsg(f,u[f]||"")) w.push({t:n+": bacaan "+(f==="temp"?"suhu":f==="amp"?"arus":"tekanan")+" luar biasa",s:1}); });
   });
   add("Tandatangan juruteknik",3,r.techSignImg);
@@ -370,21 +372,22 @@ function picHtml(ui, k, i, ref, label){
   const src = ref ? refUrl(ref) : "";
   return `<button class="pic ${ref?"has":""}" data-pic="${ui}|${k}|${i}" aria-label="${esc(label)}"><span class="tag">${esc(label)}</span>${src?`<img alt="" src="${esc(src)}">`:CAM+"Tangkap gambar"}${ref?`<span class="x" data-rm="${ui}|${k}|${i}" role="button" aria-label="Buang gambar">×</span>`:""}</button>`;
 }
-function unitCount(u){ return STEPS.filter(s=>(u.steps[s.k]||{}).done).length; }
+function unitCount(u){ return SF(cur).filter(s=>(u.steps[s.k]||{}).done).length; }
 function unitHtml(u, ui){
-  const p = f => "u."+ui+"."+f, insp = cur.mode==="periksa";
+  const p = f => "u."+ui+"."+f, insp = cur.mode==="periksa", relo = cur.mode==="pindah";
   const open = ui===cur.units.length-1 || cur.units.length===1;
   const head = `<details class="unit" data-unit="${ui}"${open?" open":""}>
-  <summary><h3>Unit ${ui+1}${u.loc?" · "+esc(u.loc):""}</h3>${insp?"":`<span class="cnt" data-cnt="${ui}">${unitCount(u)}/${STEPS.length} siap</span>`}</summary>
+  <summary><h3>Unit ${ui+1}${u.loc?" · "+esc(u.loc):""}</h3>${insp?"":`<span class="cnt" data-cnt="${ui}">${unitCount(u)}/${SF(cur).length} siap</span>`}</summary>
   <div class="ub">
-  ${inp(p("loc"),"Lokasi unit",u.loc,"text",'list="dlLoc" placeholder="Pilih atau taip, cth. Bilik doktor 1"')}
+  ${inp(p("loc"),relo?"Lokasi asal unit":"Lokasi unit",u.loc,"text",'list="dlLoc" placeholder="Pilih atau taip, cth. Bilik doktor 1"')}
+  ${relo?inp(p("newLoc"),"Lokasi baru unit",u.newLoc||"","text",'placeholder="Lokasi baru, cth. Bumbung / koridor belakang"'):""}
   <div class="f"><label>Jenama</label><select data-p="${p("brand")}">${opt(BRANDS,u.brand)}</select>${u.brand==="Lain-lain"?`<input data-p="${p("brandX")}" value="${esc(u.brandX)}" placeholder="Nama jenama" aria-label="Nama jenama" style="margin-top:6px">`:""}</div>
   ${pick(p("type"),"Jenis unit",TYPES,u.type)}
   ${pick(p("hp"),"Kuasa (HP)",HP,u.hp)}
   ${pick(p("refrig"),"Jenis gas",REF,u.refrig)}
   ${inp(p("model"),"Model (pilihan)",u.model,"text",'autocapitalize="characters"')}
   <p class="lbl">Bacaan</p>
-  <div class="g2 st">${numInp(ui,"psiB",insp?"Tekanan gas (psi)":"Gas sebelum (psi)")}${insp?"":numInp(ui,"psiA","Gas selepas (psi)")}${numInp(ui,"temp","Angin keluar (°C)")}${numInp(ui,"amp","Arus (A)")}</div>
+  <div class="g2 st">${numInp(ui,"psiB",insp?"Tekanan gas (psi)":relo?"Tekanan asal (psi)":"Gas sebelum (psi)")}${insp?"":numInp(ui,"psiA",relo?"Tekanan selepas pindah (psi)":"Gas selepas (psi)")}${numInp(ui,"temp","Angin keluar (°C)")}${numInp(ui,"amp","Arus (A)")}</div>
   ${insp?"":pick(p("topup"),"Tambah gas?",["tidak","ya"],u.topup,["Tidak","Ya"])}
   ${pick(p("condB"),insp?"Keadaan unit":"Keadaan sebelum",CONDS,u.condB)}
   ${insp?"":pick(p("condA"),"Keadaan selepas",CONDS,u.condA)}`;
@@ -399,7 +402,7 @@ function unitHtml(u, ui){
    <button class="sm dang ghost" data-delunit="${ui}" style="margin-top:12px">Buang unit ini</button></div></details>`; }
   return head+`
   <p class="lbl">Langkah kerja: tekan bulatan bila siap</p>
-  ${STEPS.map(s=>{ const v=u.steps[s.k]||{done:false,photos:[],note:""}; return `<div class="step${v.done?" on":""}" data-stepbox="${ui}|${s.k}"><label class="sh" for="c_${ui}_${s.k}"><input class="ck" type="checkbox" id="c_${ui}_${s.k}" data-p="u.${ui}.steps.${s.k}.done"${v.done?" checked":""}><span class="tx" data-nobi><b>${esc(s.en)}</b><small>${esc(s.t)}</small></span></label>
+  ${SF(cur).map(s=>{ const v=u.steps[s.k]||{done:false,photos:[],note:""}; return `<div class="step${v.done?" on":""}" data-stepbox="${ui}|${s.k}"><label class="sh" for="c_${ui}_${s.k}"><input class="ck" type="checkbox" id="c_${ui}_${s.k}" data-p="u.${ui}.steps.${s.k}.done"${v.done?" checked":""}><span class="tx" data-nobi><b>${esc(s.en)}</b><small>${esc(s.t)}</small></span></label>
    <div class="pics">${s.slots.map((lb,i)=>picHtml(ui,s.k,i,(v.photos||[])[i],lb)).join("")}</div>
    <input data-p="u.${ui}.steps.${s.k}.note" value="${esc(v.note)}" placeholder="Catatan (pilihan)" aria-label="Catatan ${esc(s.t)}"></div>`; }).join("")}
   <button class="sm dang ghost" data-delunit="${ui}">Buang unit ini</button></div></details>`;
@@ -409,7 +412,7 @@ function partsHtml(){ return (cur.parts||[]).map((x,i)=>`<div class="part"><inpu
 function stepsBar(){ return `<nav class="steps" id="steps" aria-label="Langkah laporan">${SECS.map((t,i)=>`<button data-go="${i}" class="${secOk(cur,i)?"ok":""}"${i===sec?' aria-current="step"':""}><i>${secOk(cur,i)?"✓":i+1}</i>${t}</button>`).join("")}</nav>`; }
 function reviewHtml(){
   const c=checks(cur), r=cur, nu=(r.units||[]).length;
-  const pics=(r.units||[]).reduce((a,u)=>a+STEPS.reduce((b,s)=>b+(((u.steps||{})[s.k]||{}).photos||[]).filter(Boolean).length,0)+(((u.insp||{}).photos)||[]).filter(Boolean).length,0);
+  const pics=(r.units||[]).reduce((a,u)=>a+SF(r).reduce((b,s)=>b+(((u.steps||{})[s.k]||{}).photos||[]).filter(Boolean).length,0)+(((u.insp||{}).photos)||[]).filter(Boolean).length,0);
   const li=(x,w)=>`<li><i class="dot${w?" w":""}"></i><span>${esc(x.t)}</span><button class="sm" data-go="${x.s}">Isi</button></li>`;
   if(isSent(r)) return `<div class="done"><span>Laporan ini sudah dihantar pada ${esc(r.submittedAt||"")}.</span></div>
    <button class="pri big" id="bPdf">Jana PDF laporan</button>
@@ -431,7 +434,7 @@ function renderForm(){
   ${isSent(r)?`<div class="done"><span>Sudah dihantar ${esc(r.submittedAt||"")}. Laporan dikunci.</span></div>`:""}
   ${datalists()}
   <div class="sec" data-sec="0"><div class="card"><h2>Maklumat kerja</h2><p class="sub">Siapa pelanggan dan bila kerja dibuat.</p>
-   <div class="seg" role="group" aria-label="Jenis laporan"><button data-mode="servis" aria-pressed="${r.mode!=="periksa"}"><b>Servis</b><br><small>Cuci dan langkah kerja</small></button><button data-mode="periksa" aria-pressed="${r.mode==="periksa"}"><b>Pemeriksaan</b><br><small>Cari punca masalah sahaja</small></button></div>
+   <div class="seg" role="group" aria-label="Jenis laporan"><button data-mode="servis" aria-pressed="${r.mode!=="periksa"&&r.mode!=="pindah"}"><b>Servis</b><br><small>Cuci dan langkah kerja</small></button><button data-mode="pindah" aria-pressed="${r.mode==="pindah"}"><b>Pindah unit</b><br><small>Pindah unit indoor atau outdoor</small></button><button data-mode="periksa" aria-pressed="${r.mode==="periksa"}"><b>Pemeriksaan</b><br><small>Cari punca masalah sahaja</small></button></div>
    ${inp("client","Pelanggan",r.client,"text",'list="dlClient" placeholder="Pilih pelanggan lama atau taip baru"')}
    ${inp("premises","Premis / kawasan",r.premises)}
    <div class="g2">${inp("contact","Orang dihubungi",r.contact)}${inp("phone","No. telefon",r.phone,"tel")}</div>
@@ -441,10 +444,10 @@ function renderForm(){
    <div class="f"><label for="i_finish">Masa siap</label><input id="i_finish" data-p="finish" type="${/^\d\d:\d\d$/.test(r.finish)||!r.finish?"time":"text"}" value="${esc(r.finish)}"><button class="sm" style="width:100%;margin-top:6px" data-now="finish">Sekarang</button></div></div>
    ${r.mode==="periksa"?"":`<span class="lbl">Jenis kerja</span><div class="chips">${JOBS.map(j=>`<button class="chip" data-job="${esc(j)}" aria-pressed="${(r.jobs||[]).includes(j)}">${esc(j)}</button>`).join("")}</div>`}
   </div></div>
-  <div class="sec" data-sec="1"><div class="card"><h2>${r.mode==="periksa"?"Unit dan pemeriksaan":"Unit dan langkah kerja"}</h2><p class="sub">Satu kotak untuk setiap unit aircond. Tekan pilihan, kurangkan menaip.</p><div id="units">${r.units.map(unitHtml).join("")}</div><button class="big" id="bAddUnit">+ Tambah unit lain</button></div></div>
+  <div class="sec" data-sec="1"><div class="card"><h2>${r.mode==="periksa"?"Unit dan pemeriksaan":r.mode==="pindah"?"Unit dan langkah pindah":"Unit dan langkah kerja"}</h2><p class="sub">Satu kotak untuk setiap unit aircond. Tekan pilihan, kurangkan menaip.</p><div id="units">${r.units.map(unitHtml).join("")}</div><button class="big" id="bAddUnit">+ Tambah unit lain</button></div></div>
   <div class="sec" data-sec="2"><div class="card"><h2>Penemuan dan cadangan</h2><p class="sub">Tekan butang + untuk tambah ayat siap.</p>
-   <div class="f"><label for="i_issues">${r.mode==="periksa"?"Rumusan pemeriksaan":"Masalah ditemui"}</label>${quick("issues",QISSUE)}<textarea id="i_issues" data-p="issues">${esc(r.issues)}</textarea></div>
-   <div class="f"><label for="i_recs">Cadangan</label>${quick("recs",QREC)}<textarea id="i_recs" data-p="recs">${esc(r.recs)}</textarea></div>
+   <div class="f"><label for="i_issues">${r.mode==="periksa"?"Rumusan pemeriksaan":"Masalah ditemui"}</label>${quick("issues",r.mode==="pindah"?QISSUE_R:QISSUE)}<textarea id="i_issues" data-p="issues">${esc(r.issues)}</textarea></div>
+   <div class="f"><label for="i_recs">Cadangan</label>${quick("recs",r.mode==="pindah"?QREC_R:QREC)}<textarea id="i_recs" data-p="recs">${esc(r.recs)}</textarea></div>
    <span class="lbl">Alat ganti dan bahan digunakan</span><div id="parts">${partsHtml()}</div><button class="sm" id="bAddPart">+ Tambah item</button>
    <span class="lbl">Servis seterusnya</span><div class="chips" style="margin-bottom:8px">${[3,4,6].map(n=>`<button class="chip" data-plus="${n}">${n} bulan lagi</button>`).join("")}</div>
    ${inp("next","Tarikh servis seterusnya",r.next,/^\d{4}-/.test(r.next)||!r.next?"date":"text")}
@@ -482,7 +485,7 @@ function setPath(path, val){
   o[ks[ks.length-1]]=val;
 }
 function refreshHint(ui,f){ const u=cur.units[ui]; const el=form.querySelector(`[data-hint="${ui}|${f}"]`); if(!el) return; const [h,c]=hint(f,u[f]||"",u); el.textContent=h; el.className="hint "+c; }
-function refreshUnitHead(ui){ const u=cur.units[ui], c=form.querySelector(`[data-cnt="${ui}"]`); if(c) c.textContent=unitCount(u)+"/"+STEPS.length+" siap"; }
+function refreshUnitHead(ui){ const u=cur.units[ui], c=form.querySelector(`[data-cnt="${ui}"]`); if(c) c.textContent=unitCount(u)+"/"+SF(cur).length+" siap"; }
 const form=$("#vForm");
 form.addEventListener("input", e=>{ const t=e.target; if(!t.dataset.p || isSent(cur)) return; setPath(t.dataset.p, t.type==="checkbox"?t.checked:t.value);
   if(t.dataset.rng){ const ui=+t.closest(".unit").dataset.unit; refreshHint(ui,t.dataset.rng); }
@@ -507,7 +510,7 @@ form.addEventListener("click", async e=>{
   if(isSent(cur)) return;
   const rm=t.closest("[data-rm]"); if(rm){ e.preventDefault(); e.stopPropagation(); const [ui,k,i]=rm.dataset.rm.split("|"); stepOf(cur.units[+ui],k).photos[+i]=null; refreshPic(+ui,k,+i); changed(); return; }
   const pic=t.closest("[data-pic]"); if(pic){ pickPhoto(pic.dataset.pic); return; }
-  const md=t.closest("[data-mode]"); if(md){ const m=md.dataset.mode; if((cur.mode==="periksa")===(m==="periksa")) return; cur.mode=m; renderForm(); changed(); toast(m==="periksa"?"Mod pemeriksaan sahaja.":"Mod servis."); return; }
+  const md=t.closest("[data-mode]"); if(md){ const m=md.dataset.mode; if((cur.mode||"servis")===m) return; cur.mode=m; if(m==="pindah"){ cur.jobs=cur.jobs||[]; if(!cur.jobs.includes("Relocation")) cur.jobs.push("Relocation"); } renderForm(); changed(); toast(m==="periksa"?"Mod pemeriksaan sahaja.":m==="pindah"?"Mod pindah unit.":"Mod servis."); return; }
   const st=t.closest("[data-step]"); if(st){ const [ui,f,d]=st.dataset.step.split("|"); const u=cur.units[+ui]; const n=num(u[f]); const v=n==null?defVal(f,u):Math.max(0,Math.round((n+(+d)*STEPV[f])*10)/10); u[f]=String(v); const el=form.querySelector(`[data-p="u.${ui}.${f}"]`); if(el) el.value=u[f]; refreshHint(+ui,f); changed(); return; }
   const pk=t.closest("[data-pick]"); if(pk){ const path=pk.dataset.pick, v=pk.dataset.v; const ks=path.split("."); const u=cur.units[+ks[1]]; const f=ks[2]; u[f]=u[f]===v?"":v; pk.parentNode.querySelectorAll("[data-pick]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.v===u[f]))); if(f==="refrig"){ refreshHint(+ks[1],"psiB"); refreshHint(+ks[1],"psiA"); } changed(); return; }
   const mu=t.closest("[data-multi]"); if(mu){ const ks=mu.dataset.multi.split("."); const u=cur.units[+ks[1]]; const f=ks[2]; u[f]=u[f]||[]; const v=mu.dataset.v; const on=u[f].includes(v); u[f]=on?u[f].filter(x=>x!==v):u[f].concat(v); mu.setAttribute("aria-pressed",String(!on)); changed(); return; }
@@ -581,10 +584,10 @@ $("#bSave").onclick=()=>{ clearTimeout(saveT); persist().then(()=>toast(db?"Disi
 /* ---------- summary & PDF ---------- */
 function summary(r){
   const L=[], insp=r.mode==="periksa", E=v=>LVT.en(v)||v, EL=a=>(a||[]).map(E).join(", ");
-  L.push((insp?"*Levchill inspection report* ":"*Levchill service report* ")+(r.no||""));
+  L.push((insp?"*Levchill inspection report* ":r.mode==="pindah"?"*Levchill relocation report* ":"*Levchill service report* ")+(r.no||""));
   L.push("Date / Tarikh: "+fmtDate(r.date)+(r.arrive||r.finish?" ("+[r.arrive,r.finish].filter(Boolean).join(" - ")+")":""));
   L.push("Customer / Pelanggan: "+(r.client||"-"));
-  (r.units||[]).forEach((u,i)=>{ const loc=u.loc?E(u.loc):""; if(insp){ L.push(`Unit ${i+1} ${loc}: `+(EL(u.findings)||"-")+((u.actions||[]).length?`; recommended: ${EL(u.actions)}`:"")+(u.urgency?` (${E(u.urgency)})`:"")); return; } const done=STEPS.filter(s=>(u.steps[s.k]||{}).done).map(s=>s.en.toLowerCase()); L.push(`Unit ${i+1} ${loc}: ${done.join(", ")||"-"}`+(u.temp?`; air out ${u.temp}°C`:"")+(u.psiA?`; gas ${u.psiA} psi`:"")); });
+  (r.units||[]).forEach((u,i)=>{ const loc=(u.loc?E(u.loc):"")+(r.mode==="pindah"&&u.newLoc?" → "+E(u.newLoc):""); if(insp){ L.push(`Unit ${i+1} ${loc}: `+(EL(u.findings)||"-")+((u.actions||[]).length?`; recommended: ${EL(u.actions)}`:"")+(u.urgency?` (${E(u.urgency)})`:"")); return; } const done=SF(r).filter(s=>(u.steps[s.k]||{}).done).map(s=>s.en.toLowerCase()); L.push(`Unit ${i+1} ${loc}: ${done.join(", ")||"-"}`+(u.temp?`; air out ${u.temp}°C`:"")+(u.psiA?`; gas ${u.psiA} psi`:"")); });
   if(r.issues) L.push("Findings / Penemuan: "+r.issues.replace(/\n+/g," "));
   if(r.recs) L.push("Recommendations / Cadangan: "+r.recs.replace(/\n+/g," "));
   if(r.next) L.push("Next service / Servis seterusnya: "+fmtDate(r.next));
@@ -593,7 +596,7 @@ function summary(r){
 function copySummary(){ if(!cur) return; const t=summary(cur); try{ navigator.clipboard.writeText(t).then(()=>toast("Ringkasan disalin. Tampal dalam WhatsApp."),()=>toast("Tidak dapat salin di sini.")); }catch(e){ toast("Tidak dapat salin di sini."); } }
 
 async function resolveImages(r){
-  const refs=[]; (r.units||[]).forEach(u=>{ STEPS.forEach(s=>(((u.steps||{})[s.k]||{}).photos||[]).forEach(p=>p&&refs.push(p))); ((u.insp||{}).photos||[]).forEach(p=>p&&refs.push(p)); }); if(r.signImg) refs.push(r.signImg); if(r.techSignImg) refs.push(r.techSignImg);
+  const refs=[]; (r.units||[]).forEach(u=>{ ALLST.forEach(s=>(((u.steps||{})[s.k]||{}).photos||[]).forEach(p=>p&&refs.push(p))); ((u.insp||{}).photos||[]).forEach(p=>p&&refs.push(p)); }); if(r.signImg) refs.push(r.signImg); if(r.techSignImg) refs.push(r.techSignImg);
   await Promise.all(refs.map(async p=>{ if(p.id && !imgCache[p.id]){ try{ const res=await fetch(refUrl(p)); if(res.ok) imgCache[p.id]=await toDataUrl(await res.blob()); }catch(e){} } }));
   return p=>{ if(!p) return null; if(p.demo) return LV_DEMO_IMG[p.demo]; if(p.data) return p.data; if(p.id) return imgCache[p.id]||null; return null; };
 }
@@ -618,7 +621,7 @@ async function makePdf(draft){
     const img=await resolveImages(cur);
     const doc=LVPDF.build(window.jspdf.jsPDF, r, img, {brand:"Levchill", draft});
     const blob=doc.output("blob");
-    const name=(cur.mode==="periksa"?"Laporan-pemeriksaan-":"Laporan-servis-")+String(cur.no||"Levchill").replace(/[^\w-]+/g,"_")+(draft?"-DRAF":"")+".pdf";
+    const name=(cur.mode==="periksa"?"Laporan-pemeriksaan-":cur.mode==="pindah"?"Laporan-pindah-unit-":"Laporan-servis-")+String(cur.no||"Levchill").replace(/[^\w-]+/g,"_")+(draft?"-DRAF":"")+".pdf";
     let done=false;
     if(downloads){
       try{ await downloads.save({filename:name, data:blob}); toast(draft?"PDF draf disimpan.":"PDF disimpan. Hantar ke WhatsApp Levchill."); done=true; }
@@ -654,6 +657,7 @@ function handleParams(){
     if(ex){ openReport(ex,false); toast("Sambung laporan untuk kerja "+job+"."); return; }
     sec=0; const r=newReport(); r.job=job;
     ["client","premises","contact","phone","tech"].forEach(k=>{ const v=(q.get(k)||"").trim(); if(v) r[k]=v; });
+    const md=q.get("mode"); if(md==="pindah"||md==="periksa"){ r.mode=md; if(md==="pindah") r.jobs=["Relocation"]; }
     openReport(r,false); persist(); toast("Maklumat kerja "+job+" sudah diisi. Semak dahulu.", 3500);
   }
 }

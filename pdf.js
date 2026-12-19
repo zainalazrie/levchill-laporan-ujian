@@ -24,6 +24,12 @@
   var CONTACT = "WhatsApp +60 11-5420 4295  |  IG @lev.chill  |  FB Levchill  |  Sentul Perdana, KL";
 
   function s(v) { return v == null ? "" : String(v); }
+  /* bilingual helpers: English first, Malay underneath (v8) */
+  function T() { return g.LVT || { tr: function () { return null; }, both: function (x) { return x; }, pair: function (x) { return x; } }; }
+  function L(ms) { var e = T().tr(ms); return e && e !== ms ? e + "\n" + ms : ms; }
+  function B(v) { v = s(v); return v ? T().both(v) : v; }
+  function P(v) { v = s(v); return v ? T().pair(v) : v; }
+  function blist(a) { return (a || []).map(B).join(", "); }
   function brandOf(u) { return u.brand === "Lain-lain" ? (s(u.brandX) || "Lain-lain") : s(u.brand); }
   function list(a) { return (a || []).join(", "); }
   function unitLabel(u) {
@@ -37,9 +43,9 @@
     opts = opts || {};
     var brand = opts.brand || "Levchill";
     var insp = r.mode === "periksa";
-    var TITLE = insp ? "LAPORAN PEMERIKSAAN AIRCOND" : "LAPORAN SERVIS AIRCOND";
-    var TITLE_EN = insp ? "Air-Conditioning Inspection Report" : "Air-Conditioning Service Report";
-    var SHORT = insp ? "LAPORAN PEMERIKSAAN" : "LAPORAN SERVIS";
+    var TITLE = insp ? "AIRCOND INSPECTION REPORT" : "AIRCOND SERVICE REPORT";
+    var TITLE_EN = insp ? "Laporan Pemeriksaan Aircond" : "Laporan Servis Aircond";
+    var SHORT = insp ? "INSPECTION REPORT" : "SERVICE REPORT";
     var doc = new jsPDF({ unit: "mm", format: "a4" });
     var W = 210, H = 297, M = 12, CW = W - 2 * M, y = 0;
     var BOTTOM = H - 16;
@@ -71,7 +77,7 @@
       if (headed[p]) return; headed[p] = true;
       doc.setFillColor.apply(doc, NAVY); doc.rect(0, 0, W, 11, "F");
       doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(9);
-      doc.text(SHORT + "  ·  " + brand + (opts.draft ? "  ·  DRAF" : ""), M, 7.2);
+      doc.text(SHORT + "  ·  " + brand + (opts.draft ? "  ·  DRAFT / DRAF" : ""), M, 7.2);
       doc.setFont("helvetica", "normal");
       doc.text(s(r.no) + "  ·  " + s(r.client), W - M, 7.2, { align: "right" });
       doc.setTextColor.apply(doc, INK);
@@ -112,7 +118,7 @@
       doc.setFillColor(241, 244, 249); doc.rect(x, yy, bw, bh, "F");
       var f = data && fit(data, bw, bh);
       if (f) { doc.addImage(data, f.fmt, x + (bw - f.w) / 2, yy + (bh - f.h) / 2, f.w, f.h, undefined, "FAST"); seq.push(tag || "x"); }
-      else { doc.setTextColor.apply(doc, GREY); doc.setFontSize(8); doc.text("Tiada gambar", x + bw / 2, yy + bh / 2, { align: "center" }); }
+      else { doc.setTextColor.apply(doc, GREY); doc.setFontSize(8); doc.text("No photo / Tiada gambar", x + bw / 2, yy + bh / 2, { align: "center" }); }
       doc.setFont("helvetica", "bold"); doc.setFontSize(7.5);
       var tw = doc.getTextWidth(label) + 4;
       doc.setFillColor(20, 24, 32); doc.roundedRect(x + 2, yy + 2, tw, 5.2, 1.2, 1.2, "F");
@@ -122,30 +128,30 @@
     header();
     doc.setTextColor.apply(doc, INK);
 
-    section("1.  MAKLUMAT KERJA  /  JOB DETAILS");
+    section("1.  JOB DETAILS  /  MAKLUMAT KERJA");
     var times = [s(r.arrive), s(r.finish)].filter(Boolean).join(" – ");
     table(["", "", "", ""], [
-      ["Pelanggan", s(r.client), "Tarikh", s(r.date)],
-      ["Premis / lokasi", s(r.premises), "Masa tiba – siap", times],
-      ["Orang dihubungi", s(r.contact), "No. telefon", s(r.phone)],
-      ["Juruteknik", s(r.tech), "Jenis kerja", insp ? "Pemeriksaan / troubleshooting" : (r.jobs || []).join(", ")]
+      ["Customer\nPelanggan", s(r.client), "Date\nTarikh", s(r.date)],
+      ["Premises / location\nPremis / lokasi", s(r.premises), "Arrival – finish\nMasa tiba – siap", times],
+      ["Contact person\nOrang dihubungi", s(r.contact), "Phone no.\nNo. telefon", s(r.phone)],
+      ["Technician\nJuruteknik", s(r.tech), "Job type\nJenis kerja", insp ? "Inspection / troubleshooting (Pemeriksaan)" : (r.jobs || []).join(", ")]
     ], { 0: { fontStyle: "bold", textColor: NAVY, fillColor: LIGHT, cellWidth: 30 }, 2: { fontStyle: "bold", textColor: NAVY, fillColor: LIGHT, cellWidth: 30 } },
       { showHead: "never" });
 
     var units = r.units || [];
-    section("2.  UNIT & BACAAN  /  UNITS & READINGS");
-    table(["No.", "Lokasi", "Jenama / model", "HP", "Jenis", "Gas"],
-      units.map(function (u, i) { return [String(i + 1), s(u.loc), [brandOf(u), s(u.model)].filter(Boolean).join(" "), s(u.hp), s(u.type), s(u.refrig)]; }),
+    section("2.  UNITS & READINGS  /  UNIT & BACAAN");
+    table(["No.", "Location\nLokasi", "Brand / model\nJenama / model", "HP", "Type\nJenis", "Gas"],
+      units.map(function (u, i) { return [String(i + 1), B(u.loc), [B(brandOf(u)), s(u.model)].filter(Boolean).join(" "), s(u.hp), B(u.type), B(u.refrig)]; }),
       { 0: { cellWidth: 10 }, 3: { cellWidth: 12 } });
-    if (insp) table(["No.", "Tekanan gas (psi)", "Suhu udara keluar (°C)", "Arus (A)"],
+    if (insp) table(["No.", "Gas pressure (psi)\nTekanan gas", "Air out temp. (°C)\nSuhu udara keluar", "Current (A)\nArus"],
       units.map(function (u, i) { return [String(i + 1), s(u.psiB), s(u.temp), s(u.amp)]; }), { 0: { cellWidth: 10 } });
-    else table(["No.", "Tekanan sebelum (psi)", "Tekanan selepas (psi)", "Tambah gas", "Suhu udara keluar (°C)", "Arus (A)"],
-      units.map(function (u, i) { return [String(i + 1), s(u.psiB), s(u.psiA), u.topup === "ya" ? "Ya" : (u.topup === "tidak" ? "Tidak" : ""), s(u.temp), s(u.amp)]; }),
+    else table(["No.", "Pressure before (psi)\nTekanan sebelum", "Pressure after (psi)\nTekanan selepas", "Gas topped up\nTambah gas", "Air out temp. (°C)\nSuhu udara keluar", "Current (A)\nArus"],
+      units.map(function (u, i) { return [String(i + 1), s(u.psiB), s(u.psiA), u.topup === "ya" ? "Yes / Ya" : (u.topup === "tidak" ? "No / Tidak" : ""), s(u.temp), s(u.amp)]; }),
       { 0: { cellWidth: 10 } });
-    if (insp) table(["No.", "Keadaan semasa"],
-      units.map(function (u, i) { return [String(i + 1), s(u.condB)]; }), { 0: { cellWidth: 10 } });
-    else table(["No.", "Keadaan sebelum", "Keadaan selepas"],
-      units.map(function (u, i) { return [String(i + 1), s(u.condB), s(u.condA)]; }), { 0: { cellWidth: 10 } });
+    if (insp) table(["No.", "Current condition\nKeadaan semasa"],
+      units.map(function (u, i) { return [String(i + 1), B(u.condB)]; }), { 0: { cellWidth: 10 } });
+    else table(["No.", "Condition before\nKeadaan sebelum", "Condition after\nKeadaan selepas"],
+      units.map(function (u, i) { return [String(i + 1), B(u.condB), B(u.condA)]; }), { 0: { cellWidth: 10 } });
 
     function picRow(pics) {
       var bw = (CW - 6) / 2, bh = bw * 0.62;
@@ -154,58 +160,58 @@
       y += bh + 6;
     }
     if (insp) {
-      section("3.  PEMERIKSAAN & GAMBAR  /  INSPECTION & PHOTOS");
+      section("3.  INSPECTION & PHOTOS  /  PEMERIKSAAN & GAMBAR");
       units.forEach(function (u, ui) {
         need(60);
         doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor.apply(doc, NAVY);
-        doc.text("Unit " + (ui + 1) + "  –  " + (s(u.loc) || "Unit"), M, y + 4);
+        doc.text("Unit " + (ui + 1) + "  –  " + (B(u.loc) || "Unit"), M, y + 4);
         doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor.apply(doc, GREY);
         var ul = unitLabel(u); if (ul) doc.text(ul, M, y + 8.5);
         y += 11;
         var q = u.insp || {};
-        table(["Perkara", "Keputusan"], [
-          ["Simptom dilaporkan", list(u.symptoms) || "-"],
-          ["Semakan dibuat", list(u.checks) || "-"],
-          ["Punca / penemuan", list(u.findings) || "-"],
-          ["Tindakan dicadang", list(u.actions) || "-"],
-          ["Keutamaan", s(u.urgency) || "-"],
-          ["Catatan juruteknik", s(q.note) || "-"]
+        table(["Item", "Result"], [
+          ["Symptoms reported\nSimptom dilaporkan", blist(u.symptoms) || "-"],
+          ["Checks done\nSemakan dibuat", blist(u.checks) || "-"],
+          ["Cause / findings\nPunca / penemuan", blist(u.findings) || "-"],
+          ["Recommended action\nTindakan dicadang", blist(u.actions) || "-"],
+          ["Priority\nKeutamaan", B(u.urgency) || "-"],
+          ["Technician note\nCatatan juruteknik", s(q.note) || "-"]
         ], { 0: { cellWidth: 44, fontStyle: "bold", textColor: NAVY, fillColor: LIGHT } },
-          { showHead: "never", didParseCell: function (d) { if (d.section === "body" && d.row.index === 4 && d.column.index === 1 && d.cell.raw === "Segera") { d.cell.styles.textColor = [194, 38, 29]; d.cell.styles.fontStyle = "bold"; } } });
-        var pics = (q.photos || []).map(function (p, i) { return { data: p ? img(p) : null, label: INSP.slots[i] || "", tag: [ui, "insp", i] }; }).filter(function (p) { return p.data; });
+          { showHead: "never", didParseCell: function (d) { if (d.section === "body" && d.row.index === 4 && d.column.index === 1 && d.cell.raw === B("Segera")) { d.cell.styles.textColor = [194, 38, 29]; d.cell.styles.fontStyle = "bold"; } } });
+        var pics = (q.photos || []).map(function (p, i) { return { data: p ? img(p) : null, label: P(INSP.slots[i] || ""), tag: [ui, "insp", i] }; }).filter(function (p) { return p.data; });
         if (pics.length) picRow(pics);
         y += 2;
       });
     } else {
-    section("3.  KERJA DIBUAT & GAMBAR  /  WORK DONE & PHOTOS");
+    section("3.  WORK DONE & PHOTOS  /  KERJA DIBUAT & GAMBAR");
     units.forEach(function (u, ui) {
       need(72);
       doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor.apply(doc, NAVY);
-      doc.text("Unit " + (ui + 1) + "  –  " + (s(u.loc) || "Unit"), M, y + 4);
+      doc.text("Unit " + (ui + 1) + "  –  " + (B(u.loc) || "Unit"), M, y + 4);
       doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor.apply(doc, GREY);
       var ul = unitLabel(u); if (ul) doc.text(ul, M, y + 8.5);
       y += 11;
       var steps = u.steps || {};
       var rows = STEPS.map(function (st) {
         var v = steps[st.k] || {};
-        return [st.t, v.done ? "Dibuat" : "-", s(v.note)];
+        return [st.en + "\n" + st.t, v.done ? "Done\nDibuat" : "-", s(v.note)];
       });
-      table(["Langkah", "Status", "Catatan"], rows, { 0: { cellWidth: 52 }, 1: { cellWidth: 18 } },
-        { didParseCell: function (d) { if (d.section === "body" && d.column.index === 1 && d.cell.raw === "Dibuat") { d.cell.styles.textColor = [22, 128, 61]; d.cell.styles.fontStyle = "bold"; } } });
+      table(["Step\nLangkah", "Status", "Note\nCatatan"], rows, { 0: { cellWidth: 56 }, 1: { cellWidth: 18 } },
+        { didParseCell: function (d) { if (d.section === "body" && d.column.index === 1 && d.cell.raw === "Done\nDibuat") { d.cell.styles.textColor = [22, 128, 61]; d.cell.styles.fontStyle = "bold"; } } });
       STEPS.forEach(function (st) {
         var v = steps[st.k] || {};
-        var pics = (v.photos || []).map(function (p, i) { return { data: p ? img(p) : null, label: st.slots[i] || "", tag: [ui, st.k, i] }; }).filter(function (p) { return p.data; });
+        var pics = (v.photos || []).map(function (p, i) { return { data: p ? img(p) : null, label: P(st.slots[i] || ""), tag: [ui, st.k, i] }; }).filter(function (p) { return p.data; });
         if (!pics.length) return;
         var bw = (CW - 6) / 2, bh = bw * 0.62;
         need(bh + 12);
         doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.setTextColor.apply(doc, INK);
-        doc.text(st.t, M, y + 4);
-        var tw0 = doc.getTextWidth(st.t);
+        doc.text(st.en, M, y + 4);
+        var tw0 = doc.getTextWidth(st.en);
         doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor.apply(doc, GREY);
-        doc.text(st.en, M + tw0 + 3, y + 4);
+        doc.text(st.t, M + tw0 + 3, y + 4);
         var extra = "";
-        if (st.k === "gas" && (u.psiB || u.psiA)) extra = "Sebelum " + (s(u.psiB) || "-") + " psi, selepas " + (s(u.psiA) || "-") + " psi" + (u.topup === "ya" ? ", gas ditambah" : u.topup === "tidak" ? ", tidak tambah gas" : "");
-        if (st.k === "suhu" && u.temp) extra = "Suhu udara keluar: " + s(u.temp) + " °C";
+        if (st.k === "gas" && (u.psiB || u.psiA)) extra = "Before " + (s(u.psiB) || "-") + " psi, after " + (s(u.psiA) || "-") + " psi" + (u.topup === "ya" ? ", gas topped up" : u.topup === "tidak" ? ", no gas added" : "");
+        if (st.k === "suhu" && u.temp) extra = "Air out temperature: " + s(u.temp) + " °C";
         if (extra) { doc.setTextColor.apply(doc, NAVY); doc.setFont("helvetica", "bold"); doc.text(extra, W - M, y + 4, { align: "right" }); }
         y += 6.5;
         pics.forEach(function (p, i) { photo(p.data, p.label, M + i * (bw + 6), y, bw, bh, p.tag); });
@@ -215,47 +221,49 @@
     });
     }
 
-    section(insp ? "4.  RUMUSAN PEMERIKSAAN  /  SUMMARY" : "4.  PENEMUAN  /  FINDINGS");
+    section(insp ? "4.  SUMMARY  /  RUMUSAN PEMERIKSAAN" : "4.  FINDINGS  /  PENEMUAN");
     para(r.issues);
 
     var parts = (r.parts || []).filter(function (p) { return s(p.item).trim(); });
-    section("5.  ALAT GANTI & BAHAN  /  PARTS & MATERIALS");
-    if (parts.length) table(["Item", "Kuantiti"], parts.map(function (p) { return [s(p.item), s(p.qty)]; }), { 1: { cellWidth: 30 } });
-    else para("Tiada alat ganti digunakan.");
+    section("5.  PARTS & MATERIALS  /  ALAT GANTI & BAHAN");
+    if (parts.length) table(["Item", "Quantity\nKuantiti"], parts.map(function (p) { return [B(p.item), s(p.qty)]; }), { 1: { cellWidth: 30 } });
+    else para("No parts used. / Tiada alat ganti digunakan.");
 
-    section("6.  CADANGAN  /  RECOMMENDATIONS");
+    section("6.  RECOMMENDATIONS  /  CADANGAN");
     para(r.recs);
     table(["", ""], [
-      ["Servis seterusnya (dicadang)", s(r.next)],
-      ["Waranti kerja", s(r.warranty) || "-"]
+      ["Next service (recommended)\nServis seterusnya (dicadang)", s(r.next)],
+      ["Work warranty\nWaranti kerja", B(r.warranty) || "-"]
     ], { 0: { fontStyle: "bold", textColor: NAVY, fillColor: LIGHT, cellWidth: 55 } }, { showHead: "never" });
 
     need(10);
     doc.setDrawColor.apply(doc, NAVY); doc.setLineWidth(0.35); doc.rect(M, y, 3.6, 3.6);
     if (r.mediaOk) { doc.setLineWidth(0.6); doc.line(M + 0.7, y + 1.9, M + 1.5, y + 2.9); doc.line(M + 1.5, y + 2.9, M + 3.1, y + 0.6); }
     doc.setFont("helvetica", "normal"); doc.setFontSize(8.3); doc.setTextColor.apply(doc, NAVY);
-    doc.text("Pelanggan membenarkan gambar kerja (tanpa nama premis atau maklumat pesakit) dikongsi di media sosial Levchill.", M + 5.5, y + 3);
-    y += 9;
+    doc.text("Customer allows work photos (with no premises name or patient details) to be shared on Levchill social media.", M + 5.5, y + 3);
+    doc.setTextColor.apply(doc, GREY); doc.setFontSize(7.5);
+    doc.text("Pelanggan membenarkan gambar kerja (tanpa nama premis atau maklumat pesakit) dikongsi di media sosial Levchill.", M + 5.5, y + 6.8);
+    y += 12;
 
     need(58);
-    section("7.  PENGESAHAN  /  ACKNOWLEDGEMENT");
+    section("7.  ACKNOWLEDGEMENT  /  PENGESAHAN");
     var half = (CW - 6) / 2, bx = M + half + 6, top = y;
     doc.setDrawColor(185, 199, 221); doc.setLineWidth(0.2);
     doc.rect(M, top, half, 42); doc.rect(bx, top, half, 42);
     doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); doc.setTextColor.apply(doc, NAVY);
-    doc.text("Disediakan oleh (" + brand + ")", M + 2.5, top + 5);
-    doc.text("Diterima oleh pelanggan", bx + 2.5, top + 5);
+    doc.text("Prepared by (" + brand + ")  /  Disediakan oleh", M + 2.5, top + 5);
+    doc.text("Received by customer  /  Diterima oleh pelanggan", bx + 2.5, top + 5);
     doc.setFont("helvetica", "normal"); doc.setTextColor.apply(doc, INK);
     var tsig = r.techSignImg ? img(r.techSignImg) : null;
     if (tsig) { var tf = fit(tsig, half - 10, 24); if (tf) { doc.addImage(tsig, tf.fmt, M + 5, top + 7.5, tf.w, tf.h); seq.push("sig"); } }
-    else { doc.setTextColor.apply(doc, GREY); doc.setFontSize(7.5); doc.text("Belum ditandatangani", M + half / 2, top + 20, { align: "center" }); doc.setTextColor.apply(doc, INK); doc.setFontSize(8.5); }
-    doc.text("Nama: " + s(r.tech), M + 2.5, top + 36);
-    doc.text(r.techSignedAt ? "Ditandatangani: " + s(r.techSignedAt) : "Tarikh: " + s(r.date), M + 2.5, top + 40);
+    else { doc.setTextColor.apply(doc, GREY); doc.setFontSize(7.5); doc.text("Not signed yet / Belum ditandatangani", M + half / 2, top + 20, { align: "center" }); doc.setTextColor.apply(doc, INK); doc.setFontSize(8.5); }
+    doc.text("Name / Nama: " + s(r.tech), M + 2.5, top + 36);
+    doc.text(r.techSignedAt ? "Signed / Ditandatangani: " + s(r.techSignedAt) : "Date / Tarikh: " + s(r.date), M + 2.5, top + 40);
     var sig = r.signImg ? img(r.signImg) : null;
     if (sig) { var f = fit(sig, half - 10, 24); if (f) { doc.addImage(sig, f.fmt, bx + 5, top + 7.5, f.w, f.h); seq.push("sig"); } }
-    else { doc.setTextColor.apply(doc, GREY); doc.setFontSize(7.5); doc.text("Belum ditandatangani", bx + half / 2, top + 20, { align: "center" }); doc.setTextColor.apply(doc, INK); doc.setFontSize(8.5); }
-    doc.text("Nama: " + s(r.signName), bx + 2.5, top + 36);
-    doc.text("Ditandatangani: " + s(r.signedAt), bx + 2.5, top + 40);
+    else { doc.setTextColor.apply(doc, GREY); doc.setFontSize(7.5); doc.text("Not signed yet / Belum ditandatangani", bx + half / 2, top + 20, { align: "center" }); doc.setTextColor.apply(doc, INK); doc.setFontSize(8.5); }
+    doc.text("Name / Nama: " + s(r.signName), bx + 2.5, top + 36);
+    doc.text("Signed / Ditandatangani: " + s(r.signedAt), bx + 2.5, top + 40);
     y = top + 46;
 
     var n = doc.getNumberOfPages();
@@ -264,13 +272,13 @@
       if (opts.draft) {
         try { doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: 0.12 })); } catch (e) {}
         doc.setFont("helvetica", "bold"); doc.setFontSize(110); doc.setTextColor(194, 38, 29);
-        doc.text("DRAF", W / 2, H / 2 + 20, { align: "center", angle: 35 });
+        doc.text("DRAFT", W / 2, H / 2 + 20, { align: "center", angle: 35 });
         try { doc.restoreGraphicsState(); } catch (e) {}
       }
       doc.setDrawColor(185, 199, 221); doc.setLineWidth(0.2); doc.line(M, H - 12, W - M, H - 12);
       doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor.apply(doc, GREY);
-      doc.text(brand + "  ·  Servis aircond rumah, klinik & pejabat  ·  " + CONTACT, M, H - 8);
-      doc.text("Muka surat " + i + " / " + n, W - M, H - 8, { align: "right" });
+      doc.text(brand + "  ·  Aircond service for homes, clinics & offices  ·  " + CONTACT, M, H - 8);
+      doc.text("Page " + i + " of " + n, W - M, H - 8, { align: "right" });
     }
 
     /* v3: machine-readable summary for the "laporan jadi post" flow. No customer name, phone or address. */
@@ -288,7 +296,7 @@
         imgs: seq
       };
       var js = JSON.stringify(post), b64 = (typeof btoa === "function") ? btoa(unescape(encodeURIComponent(js))) : Buffer.from(js, "utf8").toString("base64");
-      doc.setProperties({ title: (insp ? "Laporan pemeriksaan " : "Laporan servis ") + s(r.no), subject: "Levchill", creator: "Levchill laporan v3", keywords: "LVPOST1:" + b64 });
+      doc.setProperties({ title: (insp ? "Laporan pemeriksaan " : "Laporan servis ") + s(r.no), subject: "Levchill", creator: "Levchill laporan v8", keywords: "LVPOST1:" + b64 });
     } catch (e) {}
     return doc;
   }

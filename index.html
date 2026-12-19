@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laporan servis Levchill (ujian)</title>
+<title>Levchill service report (test) · Laporan servis</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0D1B33">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -198,6 +198,13 @@ input.ck:checked{transform:scale(1.04)}
 @keyframes lvPop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @keyframes lvUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 .papan{font-size:13px;font-weight:600;color:#fff;text-decoration:none;background:rgba(255,255,255,.14);padding:7px 13px;border-radius:99px;white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+/* v8 bilingual: English first, Malay underneath */
+.bi .ms{display:block;font-size:.8em;font-weight:400;opacity:.68;line-height:1.25;letter-spacing:0}
+h2 .bi .ms{font-size:.62em;margin-top:2px}
+.steps .bi .ms{font-size:.85em}
+.chip .bi .ms,.seg .bi .ms{font-size:.78em}
+#toast,#dlgT{white-space:pre-line}
+#toast{border-radius:18px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -220,6 +227,7 @@ input.ck:checked{transform:scale(1.04)}
 <div id="toast" role="status"></div>
 <div id="dlg" role="dialog" aria-modal="true"><div class="box"><div id="dlgT" class="dt"></div><div class="row"><button id="dlgN">Batal</button><button class="pri" id="dlgY">Ya</button></div></div></div>
 <input type="file" id="file" accept="image/*" hidden>
+<script src="i18n.js"></script>
 <script src="logos.js"></script>
 <script src="pdf.js"></script>
 <script src="demo.js"></script>
@@ -248,8 +256,23 @@ const deleted = {};
 let db = null, assets = null, downloads = null, reports = {}, cur = null, demoMode = false, saveT = null, saving = false, again = false, sec = 0;
 const imgCache = {};
 
-function toast(t, ms){ const e=$("#toast"); e.textContent=t; e.style.display="block"; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display="none", ms||2600); }
-function ask(t, yes, no){ return new Promise(res=>{ $("#dlgT").textContent=t; const y=$("#dlgY"), n=$("#dlgN"); y.hidden=false; y.textContent=yes||"Ya"; n.textContent=no||"Batal"; $("#dlg").style.display="flex"; y.onclick=()=>{$("#dlg").style.display="none";res(true)}; n.onclick=()=>{$("#dlg").style.display="none";res(false)}; }); }
+/* ---------- bilingual (v8): English first, Malay underneath ---------- */
+const BI_SKIP=".bi,textarea,script,style,datalist,#toast,#dlgT,[data-nobi]";
+function biOpt(o){ if(o.dataset.bi) return; const t=o.text.trim(), e=LVT.tr(t); if(!e||e===t) return; if(!o.hasAttribute("value")) o.value=t; o.text=e+" / "+t; o.dataset.bi="1"; }
+function biNode(n){
+  if(n.nodeType===3){ const p=n.parentElement; if(!p || p.closest(BI_SKIP)) return; if(p.tagName==="OPTION"){ biOpt(p); return; }
+    const raw=n.nodeValue, t=raw.trim(), e=LVT.tr(t); if(!e||e===t) return;
+    const sp=document.createElement("span"); sp.className="bi"; sp.textContent=e; const ms=document.createElement("span"); ms.className="ms"; ms.textContent=t; sp.appendChild(ms); n.replaceWith(sp); return; }
+  if(n.nodeType!==1 || n.matches(BI_SKIP)) return;
+  if(n.tagName==="OPTION"){ biOpt(n); return; }
+  for(const a of ["placeholder","aria-label"]){ const v=n.getAttribute(a); if(v){ const e=LVT.pair(v); if(e!==v) n.setAttribute(a,e); } }
+  Array.from(n.childNodes).forEach(biNode);
+}
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(biNode))).observe(document.body,{childList:true,subtree:true});
+biNode(document.body);
+
+function toast(t, ms){ const e=$("#toast"); e.textContent=LVT.two(t); e.style.display="block"; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display="none", ms||2600); }
+function ask(t, yes, no){ return new Promise(res=>{ $("#dlgT").textContent=LVT.two(t); const y=$("#dlgY"), n=$("#dlgN"); y.hidden=false; y.textContent=yes||"Ya"; n.textContent=no||"Batal"; $("#dlg").style.display="flex"; y.onclick=()=>{$("#dlg").style.display="none";res(true)}; n.onclick=()=>{$("#dlg").style.display="none";res(false)}; }); }
 function pad(n){ return String(n).padStart(2,"0"); }
 function today(){ const d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
 function nowTime(){ const d=new Date(); return pad(d.getHours())+":"+pad(d.getMinutes()); }
@@ -376,7 +399,7 @@ function unitHtml(u, ui){
    <button class="sm dang ghost" data-delunit="${ui}" style="margin-top:12px">Buang unit ini</button></div></details>`; }
   return head+`
   <p class="lbl">Langkah kerja: tekan bulatan bila siap</p>
-  ${STEPS.map(s=>{ const v=u.steps[s.k]||{done:false,photos:[],note:""}; return `<div class="step${v.done?" on":""}" data-stepbox="${ui}|${s.k}"><label class="sh" for="c_${ui}_${s.k}"><input class="ck" type="checkbox" id="c_${ui}_${s.k}" data-p="u.${ui}.steps.${s.k}.done"${v.done?" checked":""}><span class="tx"><b>${esc(s.t)}</b><small>${esc(s.en)}</small></span></label>
+  ${STEPS.map(s=>{ const v=u.steps[s.k]||{done:false,photos:[],note:""}; return `<div class="step${v.done?" on":""}" data-stepbox="${ui}|${s.k}"><label class="sh" for="c_${ui}_${s.k}"><input class="ck" type="checkbox" id="c_${ui}_${s.k}" data-p="u.${ui}.steps.${s.k}.done"${v.done?" checked":""}><span class="tx" data-nobi><b>${esc(s.en)}</b><small>${esc(s.t)}</small></span></label>
    <div class="pics">${s.slots.map((lb,i)=>picHtml(ui,s.k,i,(v.photos||[])[i],lb)).join("")}</div>
    <input data-p="u.${ui}.steps.${s.k}.note" value="${esc(v.note)}" placeholder="Catatan (pilihan)" aria-label="Catatan ${esc(s.t)}"></div>`; }).join("")}
   <button class="sm dang ghost" data-delunit="${ui}">Buang unit ini</button></div></details>`;
@@ -488,7 +511,7 @@ form.addEventListener("click", async e=>{
   const st=t.closest("[data-step]"); if(st){ const [ui,f,d]=st.dataset.step.split("|"); const u=cur.units[+ui]; const n=num(u[f]); const v=n==null?defVal(f,u):Math.max(0,Math.round((n+(+d)*STEPV[f])*10)/10); u[f]=String(v); const el=form.querySelector(`[data-p="u.${ui}.${f}"]`); if(el) el.value=u[f]; refreshHint(+ui,f); changed(); return; }
   const pk=t.closest("[data-pick]"); if(pk){ const path=pk.dataset.pick, v=pk.dataset.v; const ks=path.split("."); const u=cur.units[+ks[1]]; const f=ks[2]; u[f]=u[f]===v?"":v; pk.parentNode.querySelectorAll("[data-pick]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.v===u[f]))); if(f==="refrig"){ refreshHint(+ks[1],"psiB"); refreshHint(+ks[1],"psiA"); } changed(); return; }
   const mu=t.closest("[data-multi]"); if(mu){ const ks=mu.dataset.multi.split("."); const u=cur.units[+ks[1]]; const f=ks[2]; u[f]=u[f]||[]; const v=mu.dataset.v; const on=u[f].includes(v); u[f]=on?u[f].filter(x=>x!==v):u[f].concat(v); mu.setAttribute("aria-pressed",String(!on)); changed(); return; }
-  const qk=t.closest("[data-quick]"); if(qk){ const f=qk.dataset.quick, el=$("#i_"+f); const cur0=(cur[f]||"").replace(/\s+$/,""); const n=(cur0.match(/^\d+\./gm)||[]).length+1; cur[f]=(cur0?cur0+"\n":"")+n+". "+qk.dataset.v; el.value=cur[f]; changed(); return; }
+  const qk=t.closest("[data-quick]"); if(qk){ const f=qk.dataset.quick, el=$("#i_"+f); const cur0=(cur[f]||"").replace(/\s+$/,""); const n=(cur0.match(/^\d+\./gm)||[]).length+1; cur[f]=(cur0?cur0+"\n":"")+n+". "+LVT.both(qk.dataset.v); el.value=cur[f]; changed(); return; }
   const job=t.closest("[data-job]"); if(job){ const j=job.dataset.job; cur.jobs=cur.jobs||[]; const on=cur.jobs.includes(j); cur.jobs = on?cur.jobs.filter(x=>x!==j):cur.jobs.concat(j); job.setAttribute("aria-pressed", String(!on)); changed(); return; }
   const now=t.closest("[data-now]"); if(now){ const f=now.dataset.now; cur[f]=nowTime(); const el=$("#i_"+f); el.type="time"; el.value=cur[f]; changed(); return; }
   const plus=t.closest("[data-plus]"); if(plus){ cur.next=addMonths(/^\d{4}-/.test(cur.date)?cur.date:today(), +plus.dataset.plus); const el=$("#i_next"); el.type="date"; el.value=cur.next; changed(); return; }
@@ -557,15 +580,14 @@ $("#bSave").onclick=()=>{ clearTimeout(saveT); persist().then(()=>toast(db?"Disi
 
 /* ---------- summary & PDF ---------- */
 function summary(r){
-  const L=[];
-  const insp=r.mode==="periksa";
-  L.push((insp?"*Laporan pemeriksaan Levchill* ":"*Laporan servis Levchill* ")+(r.no||""));
-  L.push("Tarikh: "+fmtDate(r.date)+(r.arrive||r.finish?" ("+[r.arrive,r.finish].filter(Boolean).join(" - ")+")":""));
-  L.push("Pelanggan: "+(r.client||"-"));
-  (r.units||[]).forEach((u,i)=>{ if(insp){ L.push(`Unit ${i+1} ${u.loc||""}: `+((u.findings||[]).join(", ")||"-")+((u.actions||[]).length?`; cadangan: ${u.actions.join(", ")}`:"")+(u.urgency?` (${u.urgency})`:"")); return; } const done=STEPS.filter(s=>(u.steps[s.k]||{}).done).map(s=>s.t.toLowerCase()); L.push(`Unit ${i+1} ${u.loc||""}: ${done.join(", ")||"-"}`+(u.temp?`; suhu ${u.temp}°C`:"")+(u.psiA?`; gas ${u.psiA} psi`:"")); });
-  if(r.issues) L.push("Penemuan: "+r.issues.replace(/\n+/g," "));
-  if(r.recs) L.push("Cadangan: "+r.recs.replace(/\n+/g," "));
-  if(r.next) L.push("Servis seterusnya: "+fmtDate(r.next));
+  const L=[], insp=r.mode==="periksa", E=v=>LVT.en(v)||v, EL=a=>(a||[]).map(E).join(", ");
+  L.push((insp?"*Levchill inspection report* ":"*Levchill service report* ")+(r.no||""));
+  L.push("Date / Tarikh: "+fmtDate(r.date)+(r.arrive||r.finish?" ("+[r.arrive,r.finish].filter(Boolean).join(" - ")+")":""));
+  L.push("Customer / Pelanggan: "+(r.client||"-"));
+  (r.units||[]).forEach((u,i)=>{ const loc=u.loc?E(u.loc):""; if(insp){ L.push(`Unit ${i+1} ${loc}: `+(EL(u.findings)||"-")+((u.actions||[]).length?`; recommended: ${EL(u.actions)}`:"")+(u.urgency?` (${E(u.urgency)})`:"")); return; } const done=STEPS.filter(s=>(u.steps[s.k]||{}).done).map(s=>s.en.toLowerCase()); L.push(`Unit ${i+1} ${loc}: ${done.join(", ")||"-"}`+(u.temp?`; air out ${u.temp}°C`:"")+(u.psiA?`; gas ${u.psiA} psi`:"")); });
+  if(r.issues) L.push("Findings / Penemuan: "+r.issues.replace(/\n+/g," "));
+  if(r.recs) L.push("Recommendations / Cadangan: "+r.recs.replace(/\n+/g," "));
+  if(r.next) L.push("Next service / Servis seterusnya: "+fmtDate(r.next));
   return L.join("\n");
 }
 function copySummary(){ if(!cur) return; const t=summary(cur); try{ navigator.clipboard.writeText(t).then(()=>toast("Ringkasan disalin. Tampal dalam WhatsApp."),()=>toast("Tidak dapat salin di sini.")); }catch(e){ toast("Tidak dapat salin di sini."); } }
@@ -587,7 +609,7 @@ async function submit(){
 }
 async function makePdf(draft){
   if(!cur) return;
-  const b=$("#bPdf")||$("#bDraftPdf"); const lbl=b?b.textContent:""; if(b){ b.disabled=true; b.textContent="Menjana…"; }
+  const b=$("#bPdf")||$("#bDraftPdf"); const lbl=b?b.innerHTML:""; if(b){ b.disabled=true; b.textContent="Menjana…"; }
   try{
     if(!demoMode && !isSent(cur)){ clearTimeout(saveT); await persist(); }
     if(!isSent(cur)) draft=true;
@@ -608,7 +630,7 @@ async function makePdf(draft){
     if(!done) done=await sharePdf(blob, name);
     if(!done){ const u=URL.createObjectURL(blob); showPdfLink(u, name); }
   }catch(err){ toast("Gagal jana PDF. Cuba lagi."); }
-  if(b && b.isConnected){ b.disabled=false; b.textContent=lbl; }
+  if(b && b.isConnected){ b.disabled=false; b.innerHTML=lbl; }
 }
 async function sharePdf(blob, name){
   try{ const f=new File([blob], name, {type:"application/pdf"});
@@ -616,7 +638,7 @@ async function sharePdf(blob, name){
   }catch(e){ if(e && e.name==="AbortError"){ toast("Kongsi dibatalkan."); return true; } }
   return false;
 }
-function showPdfLink(u, name){ $("#dlgT").innerHTML='PDF sedia. <a href="'+esc(u)+'" target="_blank" rel="noopener"'+(name?' download="'+esc(name)+'"':'')+'>Buka PDF</a>'; $("#dlg").style.display="flex"; $("#dlgN").textContent="Tutup"; $("#dlgY").hidden=true; $("#dlgN").onclick=()=>{ $("#dlg").style.display="none"; $("#dlgY").hidden=false; $("#dlgN").textContent="Batal"; }; }
+function showPdfLink(u, name){ $("#dlgT").innerHTML='PDF ready. <a href="'+esc(u)+'" target="_blank" rel="noopener"'+(name?' download="'+esc(name)+'"':'')+'>Open PDF</a>\nPDF sedia. Buka PDF di atas.'; $("#dlg").style.display="flex"; $("#dlgN").textContent="Tutup"; $("#dlgY").hidden=true; $("#dlgN").onclick=()=>{ $("#dlg").style.display="none"; $("#dlgY").hidden=false; $("#dlgN").textContent="Batal"; }; }
 
 /* ---------- start ---------- */
 let loaded=false;

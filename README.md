@@ -9,3 +9,7 @@ Versi ujian borang laporan servis Levchill tanpa login. Laporan disimpan pada te
 ## Dashboard live (v7, 19 Dec 2026)
 
 The dashboard is now connected to FM Master through the Levchill Dashboard Apps Script (owned by levchill.plt). Sign in with a PIN: boss PIN in FM Master > Config > dash_boss_pin, subcontractor PINs in FM Master > Subcons > dashboard_pin. Sample mode is still at `dashboard.html?contoh=boss` or `?contoh=subkon`.
+
+## Bilingual report (v8, 19 Dec 2026)
+
+The service report form and its PDF now show English first with Malay underneath. Saved report data keeps its Malay values, so old drafts and the report-to-post flow keep working. Wording lives in `i18n.js`.

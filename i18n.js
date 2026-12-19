@@ -66,6 +66,7 @@
     "Masa siap": "Finish time",
     "Sekarang": "Now",
     "Jenis kerja": "Job type",
+    "Kerja dibuat": "Work done",
 
     /* section 2: units */
     "Unit dan langkah kerja": "Units and work steps",

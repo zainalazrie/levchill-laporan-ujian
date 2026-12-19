@@ -223,10 +223,10 @@ function showLogin(msg){
     <label class="remember"><input type="checkbox" id="rem" checked> Remember on this phone</label>
     ${msg?`<p style="color:var(--bad);margin-top:12px">${esc(msg)}</p>`:""}
   </div>
-  <p style="margin:18px 4px 0">${URL_API?"Want a preview first?":"Not connected to FM Master yet. See a sample first:"}</p>
-  <div class="demoBtns"><button id="dBoss">Admin sample</button><button id="dSub">Vendor sample</button></div></div>`;
+  <p style="margin:18px 4px 0">${URL_API?"New vendor? See how it works first:":"Not connected to FM Master yet. See a sample first:"}</p>
+  <div class="demoBtns"><button id="dSub">Vendor sample</button></div></div>`;
   $("#bIn").onclick=login; $("#pin").onkeydown=e=>{ if(e.key==="Enter") login(); };
-  $("#dBoss").onclick=()=>startDemo("boss"); $("#dSub").onclick=()=>startDemo("subkon");
+  $("#dSub").onclick=()=>startDemo("subkon");
 }
 async function login(){
   const v=$("#pin").value.replace(/\s/g,"");
@@ -514,7 +514,7 @@ function demoApi(action, x){
 
 /* ---------------- mula ---------------- */
 const qs=new URLSearchParams(location.search);
-if(qs.get("contoh")==="boss" || qs.get("contoh")==="subkon") startDemo(qs.get("contoh"));
+if(qs.get("contoh")==="subkon") startDemo("subkon");
 else {
   let saved=""; try{ saved=localStorage.getItem("lv-dash-pin")||""; }catch(e){}
   if(saved && URL_API){ pin=saved; $("#app").innerHTML='<div class="spin">Opening dashboard…</div>'; api("load").then(openPapan).catch(e=>{ if(e&&e.error==="pin"){ try{ localStorage.removeItem("lv-dash-pin"); }catch(x){} } pin=""; showLogin(e&&e.error==="pin"?"Your PIN has changed. Enter the new PIN.":errText(e)); }); }

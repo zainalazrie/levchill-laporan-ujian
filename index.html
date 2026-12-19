@@ -227,18 +227,18 @@ h2 .bi .ms{font-size:.62em;margin-top:2px}
 <div id="toast" role="status"></div>
 <div id="dlg" role="dialog" aria-modal="true"><div class="box"><div id="dlgT" class="dt"></div><div class="row"><button id="dlgN">Batal</button><button class="pri" id="dlgY">Ya</button></div></div></div>
 <input type="file" id="file" accept="image/*" hidden>
-<script src="i18n.js?v=9"></script>
-<script src="logos.js?v=9"></script>
-<script src="pdf.js?v=9"></script>
-<script src="demo.js?v=9"></script>
-<script src="demo-img.js?v=9"></script>
+<script src="i18n.js?v=94"></script>
+<script src="logos.js?v=94"></script>
+<script src="pdf.js?v=94"></script>
+<script src="demo.js?v=94"></script>
+<script src="demo-img.js?v=94"></script>
 <script src="jspdf.umd.min.js"></script>
 <script src="jspdf.plugin.autotable.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const STEPS = LVPDF.STEPS, RELO = LVPDF.RELO||[], ALLST = STEPS.concat(RELO), SF = r => (r && r.mode==="pindah" && RELO.length) ? RELO : STEPS, INSP = LVPDF.INSP, CONDS = LVPDF.CONDS, JOBS = LVPDF.JOBS.filter(j=>j!=="Pemeriksaan");
+const STEPS = LVPDF.STEPS, RELO = LVPDF.RELO||[], ALLST = STEPS.concat(RELO), SF = r => (r && r.mode==="pindah" && RELO.length) ? RELO : STEPS, INSP = LVPDF.INSP, CONDS = LVPDF.CONDS, JOBS = LVPDF.JOBS.filter(j=>j!=="Pemeriksaan"&&j!=="Relocation");
 const HP = ["1.0","1.5","2.0","2.5","3.0","4.0","5.0"], TYPES = ["Dinding","Siling","Kaset","Ducted","Berdiri","Lain-lain"], REF = ["R32","R410A","R22","Tidak pasti"];
 const WAR = ["","7 hari","14 hari","30 hari","90 hari"];
 const BRANDS = ["Daikin","Panasonic","Mitsubishi Electric","Midea","York","Acson","LG","Samsung","Sharp","Toshiba","Gree","Hisense","Haier","Carrier","Lain-lain"];
@@ -323,7 +323,7 @@ function checks(r){
   add("Nama juruteknik",0,String(r.tech||"").trim());
   add("Tarikh",0,r.date);
   add("Masa tiba dan masa siap",0,r.arrive&&r.finish);
-  if(!insp) add("Jenis kerja",0,(r.jobs||[]).length);
+  if(!insp) add("Kerja dibuat",0,(r.jobs||[]).length);
   (r.units||[]).forEach((u,i)=>{
     const n="Unit "+(i+1);
     add(n+": lokasi unit",1,String(u.loc||"").trim());
@@ -434,7 +434,7 @@ function renderForm(){
   ${isSent(r)?`<div class="done"><span>Sudah dihantar ${esc(r.submittedAt||"")}. Laporan dikunci.</span></div>`:""}
   ${datalists()}
   <div class="sec" data-sec="0"><div class="card"><h2>Maklumat kerja</h2><p class="sub">Siapa pelanggan dan bila kerja dibuat.</p>
-   <div class="seg" role="group" aria-label="Jenis laporan"><button data-mode="servis" aria-pressed="${r.mode!=="periksa"&&r.mode!=="pindah"}"><b>Servis</b><br><small>Cuci dan langkah kerja</small></button><button data-mode="pindah" aria-pressed="${r.mode==="pindah"}"><b>Pindah unit</b><br><small>Pindah unit indoor atau outdoor</small></button><button data-mode="periksa" aria-pressed="${r.mode==="periksa"}"><b>Pemeriksaan</b><br><small>Cari punca masalah sahaja</small></button></div>
+   <span class="lbl">Jenis laporan</span><div class="seg" role="group" aria-label="Jenis laporan"><button data-mode="servis" aria-pressed="${r.mode!=="periksa"&&r.mode!=="pindah"}"><b>Servis</b><br><small>Cuci dan langkah kerja</small></button><button data-mode="pindah" aria-pressed="${r.mode==="pindah"}"><b>Pindah unit</b><br><small>Pindah unit indoor atau outdoor</small></button><button data-mode="periksa" aria-pressed="${r.mode==="periksa"}"><b>Pemeriksaan</b><br><small>Cari punca masalah sahaja</small></button></div>
    ${inp("client","Pelanggan",r.client,"text",'list="dlClient" placeholder="Pilih pelanggan lama atau taip baru"')}
    ${inp("premises","Premis / kawasan",r.premises)}
    <div class="g2">${inp("contact","Orang dihubungi",r.contact)}${inp("phone","No. telefon",r.phone,"tel")}</div>
@@ -442,7 +442,7 @@ function renderForm(){
    <div class="g2">${inp("date","Tarikh",r.date,/^\d{4}-/.test(r.date)||!r.date?"date":"text")}${inp("no","No. laporan",r.no)}</div>
    <div class="g2"><div class="f"><label for="i_arrive">Masa tiba</label><input id="i_arrive" data-p="arrive" type="${/^\d\d:\d\d$/.test(r.arrive)||!r.arrive?"time":"text"}" value="${esc(r.arrive)}"><button class="sm" style="width:100%;margin-top:6px" data-now="arrive">Sekarang</button></div>
    <div class="f"><label for="i_finish">Masa siap</label><input id="i_finish" data-p="finish" type="${/^\d\d:\d\d$/.test(r.finish)||!r.finish?"time":"text"}" value="${esc(r.finish)}"><button class="sm" style="width:100%;margin-top:6px" data-now="finish">Sekarang</button></div></div>
-   ${r.mode==="periksa"?"":`<span class="lbl">Jenis kerja</span><div class="chips">${JOBS.map(j=>`<button class="chip" data-job="${esc(j)}" aria-pressed="${(r.jobs||[]).includes(j)}">${esc(j)}</button>`).join("")}</div>`}
+   ${r.mode==="periksa"||r.mode==="pindah"?"":`<span class="lbl">Kerja dibuat</span><div class="chips">${JOBS.map(j=>`<button class="chip" data-job="${esc(j)}" aria-pressed="${(r.jobs||[]).includes(j)}">${esc(j)}</button>`).join("")}</div>`}
   </div></div>
   <div class="sec" data-sec="1"><div class="card"><h2>${r.mode==="periksa"?"Unit dan pemeriksaan":r.mode==="pindah"?"Unit dan langkah pindah":"Unit dan langkah kerja"}</h2><p class="sub">Satu kotak untuk setiap unit aircond. Tekan pilihan, kurangkan menaip.</p><div id="units">${r.units.map(unitHtml).join("")}</div><button class="big" id="bAddUnit">+ Tambah unit lain</button></div></div>
   <div class="sec" data-sec="2"><div class="card"><h2>Penemuan dan cadangan</h2><p class="sub">Tekan butang + untuk tambah ayat siap.</p>
@@ -510,7 +510,7 @@ form.addEventListener("click", async e=>{
   if(isSent(cur)) return;
   const rm=t.closest("[data-rm]"); if(rm){ e.preventDefault(); e.stopPropagation(); const [ui,k,i]=rm.dataset.rm.split("|"); stepOf(cur.units[+ui],k).photos[+i]=null; refreshPic(+ui,k,+i); changed(); return; }
   const pic=t.closest("[data-pic]"); if(pic){ pickPhoto(pic.dataset.pic); return; }
-  const md=t.closest("[data-mode]"); if(md){ const m=md.dataset.mode; if((cur.mode||"servis")===m) return; cur.mode=m; if(m==="pindah"){ cur.jobs=cur.jobs||[]; if(!cur.jobs.includes("Relocation")) cur.jobs.push("Relocation"); } renderForm(); changed(); toast(m==="periksa"?"Mod pemeriksaan sahaja.":m==="pindah"?"Mod pindah unit.":"Mod servis."); return; }
+  const md=t.closest("[data-mode]"); if(md){ const m=md.dataset.mode; if((cur.mode||"servis")===m) return; cur.mode=m; cur.jobs=(cur.jobs||[]).filter(x=>x!=="Relocation"); if(m==="pindah") cur.jobs=["Relocation"]; renderForm(); changed(); toast(m==="periksa"?"Mod pemeriksaan sahaja.":m==="pindah"?"Mod pindah unit.":"Mod servis."); return; }
   const st=t.closest("[data-step]"); if(st){ const [ui,f,d]=st.dataset.step.split("|"); const u=cur.units[+ui]; const n=num(u[f]); const v=n==null?defVal(f,u):Math.max(0,Math.round((n+(+d)*STEPV[f])*10)/10); u[f]=String(v); const el=form.querySelector(`[data-p="u.${ui}.${f}"]`); if(el) el.value=u[f]; refreshHint(+ui,f); changed(); return; }
   const pk=t.closest("[data-pick]"); if(pk){ const path=pk.dataset.pick, v=pk.dataset.v; const ks=path.split("."); const u=cur.units[+ks[1]]; const f=ks[2]; u[f]=u[f]===v?"":v; pk.parentNode.querySelectorAll("[data-pick]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.v===u[f]))); if(f==="refrig"){ refreshHint(+ks[1],"psiB"); refreshHint(+ks[1],"psiA"); } changed(); return; }
   const mu=t.closest("[data-multi]"); if(mu){ const ks=mu.dataset.multi.split("."); const u=cur.units[+ks[1]]; const f=ks[2]; u[f]=u[f]||[]; const v=mu.dataset.v; const on=u[f].includes(v); u[f]=on?u[f].filter(x=>x!==v):u[f].concat(v); mu.setAttribute("aria-pressed",String(!on)); changed(); return; }

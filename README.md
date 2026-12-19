@@ -5,3 +5,7 @@ Versi ujian borang laporan servis Levchill tanpa login. Laporan disimpan pada te
 ## Dashboard (v6, 19 Dec 2026)
 
 `dashboard.html`: boss and subcontractor dashboards. Sign in with a PIN. Data is read live from FM Master through Apps Script (URL in `config.js`), so no customer data is stored in this repo. Without a URL the dashboard opens in sample mode (`dashboard.html?contoh=boss` or `?contoh=subkon`).
+
+## Dashboard live (v7, 19 Dec 2026)
+
+The dashboard is now connected to FM Master through the Levchill Dashboard Apps Script (owned by levchill.plt). Sign in with a PIN: boss PIN in FM Master > Config > dash_boss_pin, subcontractor PINs in FM Master > Subcons > dashboard_pin. Sample mode is still at `dashboard.html?contoh=boss` or `?contoh=subkon`.

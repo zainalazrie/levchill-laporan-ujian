@@ -2,6 +2,6 @@
 
 Versi ujian borang laporan servis Levchill tanpa login. Laporan disimpan pada telefon pengguna sahaja; PDF dikongsi melalui WhatsApp.
 
-## Papan (v4, 19 Dis 2026)
+## Dashboard (v6, 19 Dec 2026)
 
-`dashboard.html`: papan boss dan subkon. Masuk dengan PIN. Data dibaca terus dari FM Master melalui Apps Script (URL dalam `config.js`), jadi tiada data pelanggan disimpan dalam repo ini. Tanpa URL, papan buka dalam mod contoh (`dashboard.html?contoh=boss` atau `?contoh=subkon`).
+`dashboard.html`: boss and subcontractor dashboards. Sign in with a PIN. Data is read live from FM Master through Apps Script (URL in `config.js`), so no customer data is stored in this repo. Without a URL the dashboard opens in sample mode (`dashboard.html?contoh=boss` or `?contoh=subkon`).

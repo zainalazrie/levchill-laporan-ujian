@@ -197,11 +197,12 @@ input.ck:checked{transform:scale(1.04)}
 @keyframes lvIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes lvPop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @keyframes lvUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.papan{font-size:13px;font-weight:600;color:#fff;text-decoration:none;background:rgba(255,255,255,.14);padding:7px 13px;border-radius:99px;white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="top"><div class="brand"><img id="logo" alt="Levchill"><p>LAPORAN SERVIS AIRCOND</p></div><span class="sync" id="sync">Memuat…</span></div></header>
+<header><div class="top"><div class="brand"><img id="logo" alt="Levchill"><p>LAPORAN SERVIS AIRCOND</p></div><a class="papan" href="dashboard.html">Papan</a><span class="sync" id="sync">Memuat…</span></div></header>
 <main>
   <div id="warn" class="warn" hidden></div>
   <section id="vList">
@@ -619,7 +620,22 @@ function showPdfLink(u, name){ $("#dlgT").innerHTML='PDF sedia. <a href="'+esc(u
 
 /* ---------- start ---------- */
 let loaded=false;
-const useLocal=()=>{ loaded=true; reports=localAll(); renderList(); setSync("Telefon ini"); };
+let paramsDone=false;
+function handleParams(){
+  if(paramsDone) return; paramsDone=true;
+  const q=new URLSearchParams(location.search), job=q.get("job"), buka=q.get("buka");
+  if(!job && !buka) return;
+  try{ history.replaceState(null,"",location.pathname); }catch(e){}
+  if(buka && reports[buka]){ openReport(reports[buka], false); return; }
+  if(job){
+    const ex=Object.values(reports).filter(r=>r.job===job && !isSent(r)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0];
+    if(ex){ openReport(ex,false); toast("Sambung laporan untuk kerja "+job+"."); return; }
+    sec=0; const r=newReport(); r.job=job;
+    ["client","premises","contact","phone","tech"].forEach(k=>{ const v=(q.get(k)||"").trim(); if(v) r[k]=v; });
+    openReport(r,false); persist(); toast("Maklumat kerja "+job+" sudah diisi. Semak dahulu.", 3500);
+  }
+}
+const useLocal=()=>{ loaded=true; reports=localAll(); renderList(); setSync("Telefon ini"); handleParams(); };
 const timer=setTimeout(()=>{ if(!loaded) useLocal(); }, 10000);
 if(typeof claude==="undefined"){ clearTimeout(timer); useLocal(); const w=$("#warn"); w.hidden=false; w.textContent="Versi ujian tanpa login. Laporan disimpan pada telefon ini sahaja. Bila siap, tekan Jana PDF dan kongsi ke WhatsApp Levchill."; } else {
 claude.use("downloads").then(d=>{ downloads=d; });
@@ -630,7 +646,7 @@ claude.use("db").then(d=>{
   db.collection("reports").onSnapshot(snap=>{
     clearTimeout(timer); loaded=true; if(!db) return;
     const next={}; snap.docs.forEach(x=>{ if(!deleted[x.id]) next[x.id]=x.data(); });
-    reports=next; if(!cur) { renderList(); setSync("Tersambung"); }
+    reports=next; if(!cur) { renderList(); setSync("Tersambung"); handleParams(); }
   }, err=>{ clearTimeout(timer); loaded=true; $("#drafts").innerHTML='<p class="note">Tidak dapat memuat laporan tersimpan. Muat semula halaman.</p>'; });
 }).catch(()=>{ clearTimeout(timer); if(!loaded) useLocal(); });
 }

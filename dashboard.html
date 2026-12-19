@@ -188,16 +188,16 @@ function errText(e){ if(e && e.error==="pin") return "Wrong PIN. Please try agai
 function showLogin(msg){
   role=""; data=null; clearInterval(pollT);
   $("#icons").hidden=true; $("#tabs").hidden=true; $("#kick").textContent="DASHBOARD";
-  $("#hTitle").textContent="Levchill Dashboard"; $("#hSub").textContent="For the Levchill boss and subcontractors";
+  $("#hTitle").textContent="Levchill Dashboard"; $("#hSub").textContent="For Levchill admin and vendors";
   $("#app").innerHTML = `<div class="login sec"><div class="card">
-    <h2>Enter your PIN</h2><p>Boss PIN or subcontractor PIN. The right dashboard opens for you.</p>
+    <h2>Enter your PIN</h2><p>Admin PIN or vendor PIN. The right dashboard opens for you.</p>
     <input class="pin" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="••••••" aria-label="PIN">
     <button class="pri" id="bIn">Sign in</button>
     <label class="remember"><input type="checkbox" id="rem" checked> Remember on this phone</label>
     ${msg?`<p style="color:var(--bad);margin-top:12px">${esc(msg)}</p>`:""}
   </div>
   <p style="margin:18px 4px 0">${URL_API?"Want a preview first?":"Not connected to FM Master yet. See a sample first:"}</p>
-  <div class="demoBtns"><button id="dBoss">Boss sample</button><button id="dSub">Subcon sample</button></div></div>`;
+  <div class="demoBtns"><button id="dBoss">Admin sample</button><button id="dSub">Vendor sample</button></div></div>`;
   $("#bIn").onclick=login; $("#pin").onkeydown=e=>{ if(e.key==="Enter") login(); };
   $("#dBoss").onclick=()=>startDemo("boss"); $("#dSub").onclick=()=>startDemo("subkon");
 }
@@ -230,12 +230,12 @@ $("#bOut").onclick=async()=>{ if(demo || await ask("Sign out of the dashboard? Y
 function render(){
   const demoNote = demo ? `<div class="demo">Sample only. Names and addresses here are made up. Buttons work, but nothing is saved.</div>` : "";
   if(role==="boss"){
-    $("#kick").textContent="BOSS DASHBOARD"; $("#hTitle").textContent=greet(); $("#hSub").textContent=longToday();
+    $("#kick").textContent="ADMIN DASHBOARD"; $("#hTitle").textContent=greet(); $("#hSub").textContent=longToday();
     renderTabs();
     $("#app").innerHTML = tab==="units" ? demoNote + bossUnits() : bossHome(demoNote);
     bindBoss();
   } else {
-    $("#kick").textContent="SUBCON DASHBOARD"; $("#hTitle").textContent="Hi, "+(data.name||""); $("#hSub").textContent=(data.company?data.company+" · ":"")+longToday();
+    $("#kick").textContent="VENDOR DASHBOARD"; $("#hTitle").textContent="Hi, "+(data.name||""); $("#hSub").textContent=(data.company?data.company+" · ":"")+longToday();
     $("#tabs").hidden=true;
     $("#app").innerHTML = demoNote + subkonHome();
     bindSubkon();
@@ -426,15 +426,15 @@ function makeDemo(){
   const U=(id,l,sub,br,hp,ty,last,iv,rem)=>{ const L=loc.find(x=>x.id===l); const nx=last?(()=>{const d=pd(last); d.setMonth(d.getMonth()+iv); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());})():""; return {asset_id:id,location_id:l,location:L.name,customer:L.customer,contact:L.customer,phone:"60120000000",sub_location:sub,brand:br,hp,type:ty,model:"",last,next:nx,interval:iv,days:nx?dayDiff(nx):null,reminded:rem||""}; };
   const units=[U("AST-0001","LOC-0101","Waiting area","Daikin","2.0","Wall",D(-190),6),U("AST-0002","LOC-0101","Treatment room 1","Daikin","1.5","Wall",D(-170),6,D(-2)),U("AST-0003","LOC-0101","Treatment room 2","Panasonic","1.5","Wall",D(-100),3),U("AST-0004","LOC-0102","Counter","Midea","1.0","Wall",D(-160),6),U("AST-0005","LOC-0102","Doctor room","York","1.5","Ceiling",D(-30),6),U("AST-0006","LOC-0103","Meeting room","Daikin","2.5","Cassette",D(-60),4),U("AST-0007","LOC-0104","Living room","Acson","2.0","Wall","",6),U("AST-0008","LOC-0104","Master bedroom","Panasonic","1.0","Wall",D(-200),6)];
   const ub=l=>units.filter(u=>u.location_id===l).map(u=>({sub_location:u.sub_location,brand:u.brand,hp:u.hp,type:u.type}));
-  const J=(id,n,slot,l,type,st,amt,inv,addr)=>{ const L=loc.find(x=>x.id===l); return {job_id:id,date:D(n),slot,job_type:type,status:st,customer:L.customer,location:L.name,address:addr,contact:"Mrs Sample",phone:"60120000000",subcon:"Sample Subcon",technician:"Ali (sample)",notes:"",units:ub(l),amount:amt,invoice_no:inv}; };
+  const J=(id,n,slot,l,type,st,amt,inv,addr)=>{ const L=loc.find(x=>x.id===l); return {job_id:id,date:D(n),slot,job_type:type,status:st,customer:L.customer,location:L.name,address:addr,contact:"Mrs Sample",phone:"60120000000",subcon:"Sample Vendor",technician:"Ali (sample)",notes:"",units:ub(l),amount:amt,invoice_no:inv}; };
   const jobs=[J("LC-0101",0,"9:00 am","LOC-0101","Cleaning and service","In Progress","540","","No. 1, Jalan Sample 1, Taman Sample, 53300 Kuala Lumpur"),J("LC-0102",0,"2:00 pm","LOC-0102","Gas topup","Assigned","180","","No. 2, Jalan Sample 2, 53000 Kuala Lumpur"),J("LC-0103",1,"10:00 am","LOC-0103","Repair","Assigned","250","","Level 3, Menara Sample, 50400 Kuala Lumpur"),J("LC-0099",-2,"11:00 am","LOC-0104","Cleaning and service","Assigned","160","","No. 4, Jalan Sample 4, 51000 Kuala Lumpur")];
   const done=[J("LC-0097",-3,"9:00 am","LOC-0102","Cleaning and service","Done","320",""),J("LC-0098",-1,"3:00 pm","LOC-0103","Installation","Boss Verified","1,850","")];
   const reports=[{report_id:"LV-1",job_id:"LC-0098",date:D(-1),unit:"Meeting room, Daikin 2.5 HP",technician:"Ali (sample)",condition:"Good",customer:"Sample Company"},{report_id:"LV-2",job_id:"LC-0097",date:D(-3),unit:"Counter, Midea 1.0 HP",technician:"Ali (sample)",condition:"Needs Attention",customer:"Dr. Sample"}];
   const tpl="Salam {name}, unit aircond di {location} ({unit}) sudah tiba masa servis. Servis terakhir {date}. Nak kami aturkan tarikh servis? Terima kasih. - Levchill";
   return {
-    boss:{name:"Boss",today:isoToday(),generated:pad(new Date().getHours())+":"+pad(new Date().getMinutes()),jobs:jobs.concat(done.slice(1)),uninvoiced:done,due:units.filter(u=>u.days!==null&&u.days<=30).sort((a,b)=>a.days-b.days),units,locations:loc,reports,
+    boss:{name:"Admin",today:isoToday(),generated:pad(new Date().getHours())+":"+pad(new Date().getMinutes()),jobs:jobs.concat(done.slice(1)),uninvoiced:done,due:units.filter(u=>u.days!==null&&u.days<=30).sort((a,b)=>a.days-b.days),units,locations:loc,reports,
       leads:{bookings:[{id:"BKG-0001",name:"Mrs Sample (booking)",phone:"60120000000",service:"Cleaning and service",date:D(3),source:"WhatsApp"}],fresh:[{id:"LEAD-0065",name:"Sample Clinic D",stage:"Pertanyaan",source:"FB DM",area:"Setapak"}],stages:{"Prospek":64,"Pertanyaan":1},action_today:3},wa_template:tpl},
-    subkon:{name:"Ali",company:"Sample Subcon",today:isoToday(),generated:"",jobs:jobs,reports}
+    subkon:{name:"Ali",company:"Sample Vendor",today:isoToday(),generated:"",jobs:jobs,reports}
   };
 }
 function demoApi(action, x){

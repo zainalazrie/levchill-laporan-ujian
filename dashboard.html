@@ -113,6 +113,10 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 .login button.pri{width:100%;font-size:18px;min-height:56px}
 .remember{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-size:15px;color:var(--mut)}
 .remember input{width:20px;height:20px}
+.gbtn{display:flex;justify-content:center;min-height:44px;margin-top:18px}
+.linkb{display:block;margin:14px auto 0;font-size:15px;color:var(--blue);background:none;min-height:44px}
+.f.acc .t{font-weight:600}.f.acc .s{font-size:14px;color:var(--mut);margin-bottom:10px;word-break:break-all}
+.f.acc .row2{display:flex;gap:10px;margin-top:12px}.f.acc .row2 button{flex:1;min-height:48px}
 .demoBtns{display:flex;gap:10px;margin-top:10px}.demoBtns button{flex:1}
 /* tab bar */
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 78%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);z-index:5}
@@ -161,7 +165,7 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 {
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const URL_API = (window.LV_DASH_URL || "").trim();
+const URL_API = (window.LV_DASH_URL || "").trim(), GID = (window.LV_GOOGLE_CLIENT_ID || "").trim();
 const HARI = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const BULAN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const BRANDS = ["Daikin","Panasonic","Mitsubishi Electric","Midea","York","Acson","LG","Samsung","Sharp","Toshiba","Gree","Hisense","Haier","Carrier","Lain-lain"];
@@ -182,7 +186,7 @@ const ICON = {
   doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>'
 };
 
-let pin = "", demo = "", data = null, role = "", tab = "home", unitFilter = "all", unitQuery = "", busy = false, pollT = null;
+let pin = "", sess = "", demo = "", data = null, role = "", tab = "home", unitFilter = "all", unitQuery = "", busy = false, pollT = null;
 $("#logo").src = LV_LOGO_W;
 
 function toast(t, ms){ const e=$("#toast"); e.textContent=t; e.style.display="block"; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display="none", ms||2600); }
@@ -204,29 +208,53 @@ function unitName(u){ return [u.sub_location, u.brand, u.hp?u.hp+" HP":"", u.typ
 /* ---------------- API ---------------- */
 async function api(action, extra){
   if(demo) return demoApi(action, extra||{});
-  const res = await fetch(URL_API, {method:"POST", body: JSON.stringify(Object.assign({pin, action}, extra||{}))});
+  const res = await fetch(URL_API, {method:"POST", body: JSON.stringify(Object.assign(sess?{session:sess, action}:{pin, action}, extra||{}))});
   const j = await res.json();
   if(!j.ok) throw j;
   return j;
 }
-function errText(e){ if(e && e.error==="pin") return "Wrong PIN. Please try again."; if(e && e.error==="locked") return "Too many wrong tries. Try again in 10 minutes."; if(e && e.error && e.error!=="action") return "Could not complete: "+e.error; return "No connection. Check your internet and try again."; }
+function errText(e){ if(e && e.error==="pin") return "Wrong PIN. Please try again."; if(e && e.error==="google") return "Google sign-in did not work. Please try again."; if(e && e.error==="session") return "Please sign in again."; if(e && e.error==="locked") return "Too many wrong tries. Try again in 10 minutes."; if(e && e.error && e.error!=="action") return "Could not complete: "+e.error; return "No connection. Check your internet and try again."; }
 
 /* ---------------- login ---------------- */
-function showLogin(msg){
+function showLogin(msg, usePin){
   role=""; data=null; clearInterval(pollT);
   $("#icons").hidden=true; $("#tabs").hidden=true; $("#kick").textContent="DASHBOARD";
   $("#hTitle").textContent="Levchill Dashboard"; $("#hSub").textContent="For Levchill admin and vendors";
+  const pinForm = `<input class="pin" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="••••••" aria-label="PIN">
+    <button class="pri" id="bIn">Sign in with PIN</button>
+    <label class="remember"><input type="checkbox" id="rem" checked> Remember on this phone</label>`;
+  const google = GID && URL_API && !usePin;
   $("#app").innerHTML = `<div class="login sec"><div class="card">
-    <h2>Enter your PIN</h2><p>Admin PIN or vendor PIN. The right dashboard opens for you.</p>
-    <input class="pin" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="••••••" aria-label="PIN">
-    <button class="pri" id="bIn">Sign in</button>
-    <label class="remember"><input type="checkbox" id="rem" checked> Remember on this phone</label>
+    <h2>Sign in</h2><p>${google?"Use your Google account. The first time, Levchill admin approves you once.":"Enter your admin or vendor PIN."}</p>
+    ${google?`<div id="gBtn" class="gbtn"></div>`:pinForm}
     ${msg?`<p style="color:var(--bad);margin-top:12px">${esc(msg)}</p>`:""}
   </div>
+  ${GID&&URL_API?`<button class="ghost linkb" id="bSwap">${google?"Use a PIN instead":"Sign in with Google instead"}</button>`:""}
   <p style="margin:18px 4px 0">${URL_API?"New vendor? See how it works first:":"Not connected to FM Master yet. See a sample first:"}</p>
   <div class="demoBtns"><button id="dSub">Vendor sample</button></div></div>`;
-  $("#bIn").onclick=login; $("#pin").onkeydown=e=>{ if(e.key==="Enter") login(); };
+  if(google) gRender(); else { $("#bIn").onclick=login; $("#pin").onkeydown=e=>{ if(e.key==="Enter") login(); }; }
+  const sw=$("#bSwap"); if(sw) sw.onclick=()=>showLogin("", google);
   $("#dSub").onclick=()=>startDemo("subkon");
+}
+/* Sign in with Google (Google Identity Services). The page only passes Google's signed token to FM Master, which checks it. */
+let gReady=null;
+function gLoad(){ return gReady || (gReady=new Promise((res,rej)=>{ if(window.google&&google.accounts) return res(); const sc=document.createElement("script"); sc.src="https://accounts.google.com/gsi/client"; sc.async=true; sc.onload=()=>res(); sc.onerror=()=>{ gReady=null; rej(); }; document.head.appendChild(sc); })); }
+function gRender(){
+  const el=$("#gBtn"); if(!el) return; el.innerHTML='<div class="spin" style="padding:14px">Loading Google…</div>';
+  gLoad().then(()=>{ google.accounts.id.initialize({client_id:GID, callback:onGoogle, auto_select:false, cancel_on_tap_outside:true, ux_mode:"popup"}); el.innerHTML=""; google.accounts.id.renderButton(el,{theme:"filled_black", size:"large", shape:"pill", text:"signin_with", width: Math.min(320, el.clientWidth||320)}); })
+    .catch(()=>{ el.innerHTML=""; showLogin("Google sign-in could not load. Check your internet, or use a PIN.", true); });
+}
+async function onGoogle(resp){
+  $("#app").innerHTML='<div class="spin">Signing you in…</div>';
+  try{ sess=""; const j=await api("google",{credential:resp.credential}); sess=j.session||""; try{ localStorage.setItem("lv-dash-sess", sess); localStorage.removeItem("lv-dash-pin"); }catch(e){} pin=""; openPapan(j); }
+  catch(e){ if(e && e.error==="pending") showPending(e.email); else showLogin(errText(e)); }
+}
+function showPending(email){
+  $("#app").innerHTML = `<div class="login sec"><div class="card">
+    <h2>Waiting for approval</h2><p>${esc(email||"Your Google account")} is new to Levchill. The admin has your request and approves it once.</p>
+    <p style="margin-top:10px">After you are approved, sign in again.</p>
+    <button class="pri" id="bAgain" style="margin-top:16px">Sign in again</button></div></div>`;
+  $("#bAgain").onclick=()=>showLogin();
 }
 async function login(){
   const v=$("#pin").value.replace(/\s/g,"");
@@ -246,12 +274,12 @@ function openPapan(j){
 async function refresh(quiet){
   if(busy) return; busy=true;
   try{ const j=await api("load"); data=j; render(); if(!quiet) toast("Updated "+(j.generated||"")); }
-  catch(e){ if(e && e.error==="pin"){ logout(); return; } if(!quiet) toast(errText(e)); }
+  catch(e){ if(e && (e.error==="pin"||e.error==="session")){ busy=false; logout(errText(e)); return; } if(!quiet) toast(errText(e)); }
   busy=false;
 }
-function logout(){ pin=""; demo=""; try{ localStorage.removeItem("lv-dash-pin"); }catch(e){} showLogin(); }
+function logout(msg){ pin=""; sess=""; demo=""; try{ localStorage.removeItem("lv-dash-pin"); localStorage.removeItem("lv-dash-sess"); }catch(e){} try{ if(window.google&&google.accounts) google.accounts.id.disableAutoSelect(); }catch(e){} showLogin(msg||""); }
 $("#bRefresh").onclick=()=>refresh(false);
-$("#bOut").onclick=async()=>{ if(demo || await ask("Sign out of the dashboard? You will need your PIN again.","Sign out")) logout(); };
+$("#bOut").onclick=async()=>{ if(demo || await ask("Sign out of the dashboard? You will need to sign in again.","Sign out")) logout(); };
 
 /* ---------------- render ---------------- */
 function render(){
@@ -309,7 +337,8 @@ function bossHome(note){
 }
 /* next to do: what needs the admin now, most urgent first */
 function nextCard(d, today){
-  const it=[], late=d.jobs.filter(j=>{ const n=dayDiff(j.date); return n!==null && n<0 && !DONE.includes(j.status); });
+  const it=[]; (d.access||[]).forEach(a=>it.push({lv:"amb",k:0,t:esc(a.name||a.email)+" wants to sign in",s:esc(a.email)+" · approve as a vendor",b:"Review",acc:1}));
+  const late=d.jobs.filter(j=>{ const n=dayDiff(j.date); return n!==null && n<0 && !DONE.includes(j.status); });
   const plural=(n,w)=>n+" "+w+(n===1?"":"s");
   if(late.length) it.push({lv:"bad",t:plural(late.length,"job")+" past the date and not done",s:esc(late[0].location||late[0].customer||late[0].job_id)+" · ask the vendor or reschedule",b:"See jobs",go:"sJobs"});
   const od=d.due.filter(u=>u.days<0 && !u.reminded);
@@ -322,12 +351,31 @@ function nextCard(d, today){
   if(d.uninvoiced.length){ const tot=d.uninvoiced.reduce((s,j)=>s+(Number(String(j.amount||"").replace(/[^\d.]/g,""))||0),0); it.push({lv:"amb",t:"Invoice "+plural(d.uninvoiced.length,"finished job"),s:(tot?rm(tot)+" waiting to be billed":"Amounts not filled in yet"),b:"See list",go:"sInv"}); }
   const soon=d.due.filter(u=>u.days>=0 && !u.reminded);
   if(soon.length) it.push({lv:"go",t:plural(soon.length,"unit")+" due for service in 30 days",s:"Remind customers early to book the slot",b:"See units",go:"sDue"});
-  const rank=x=>x.lv==="bad"?0:x.k?1:x.lv==="amb"?2:3; it.sort((a,b)=>rank(a)-rank(b));
+  const rank=x=>x.acc?-1:x.lv==="bad"?0:x.k?1:x.lv==="amb"?2:3; it.sort((a,b)=>rank(a)-rank(b));
   const top=it.slice(0,3), rest=it.length-top.length;
   const ico={bad:"!",amb:"•",go:"›"};
-  const body = top.length ? top.map(x=>`<div class="nx ${x.lv}"><span class="dot" aria-hidden="true">${ico[x.lv]}</span><div class="main"><div class="t">${x.t}</div><div class="s">${x.s}</div></div><button class="${x.lv==="go"?"":"pri"}" ${x.wa?`data-wab="${esc(x.wa)}"`:`data-go="${x.go}"`}>${esc(x.b)}</button></div>`).join("")
+  const body = top.length ? top.map(x=>`<div class="nx ${x.lv}"><span class="dot" aria-hidden="true">${ico[x.lv]}</span><div class="main"><div class="t">${x.t}</div><div class="s">${x.s}</div></div><button class="${x.lv==="go"?"":"pri"}" ${x.acc?`data-acc="1"`:x.wa?`data-wab="${esc(x.wa)}"`:`data-go="${x.go}"`}>${esc(x.b)}</button></div>`).join("")
     : `<div class="nx ok"><span class="dot" aria-hidden="true">✓</span><div class="main"><div class="t">All clear</div><div class="s">Nothing needs you right now.</div></div></div>`;
   return `<section class="sec nextc"><div class="card"><div class="nh">Next to do${rest>0?`<small>+${rest} more</small>`:""}</div>${body}</div></section>`;
+}
+/* approve people who signed in with Google */
+function openAccess(){
+  const req=data.access||[], vend=data.vendors||[];
+  $("#sheetBox").innerHTML = `<div class="bh"><h2>Sign-in requests</h2><button class="ghost" id="sx">Close</button></div>`+
+    (req.length? req.map((a,i)=>`<div class="f acc"><div class="t">${esc(a.name||a.email)}</div><div class="s">${esc(a.email)}${a.at?" · asked "+esc(a.at):""}</div>
+      <label for="av${i}">Approve as</label><select id="av${i}"><option value="">Pick a vendor…</option>${vend.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}</option>`).join("")}</select>
+      <div class="row2"><button class="pri" data-ok="${i}">Approve</button><button data-no="${i}">Decline</button></div></div>`).join("")
+    : `<div class="empty">No one is waiting.</div>`);
+  $("#sheet").style.display="flex";
+  $("#sx").onclick=closeSheet; $("#sheet").onclick=e=>{ if(e.target.id==="sheet") closeSheet(); };
+  $("#sheetBox").querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>decide(req[b.dataset.ok], $("#av"+b.dataset.ok).value, true, b));
+  $("#sheetBox").querySelectorAll("[data-no]").forEach(b=>b.onclick=async()=>{ if(await ask("Decline "+(req[b.dataset.no].email)+"? They will not see any jobs.","Decline")) decide(req[b.dataset.no], "", false, b); });
+}
+async function decide(a, vid, ok, b){
+  if(ok && !vid){ toast("Pick which vendor this person works for."); return; }
+  b.disabled=true;
+  try{ const r=await api("access",{email:a.email, subcon_id:vid, decision:ok?"approve":"decline"}); data.access=r.access||[]; const v=(data.vendors||[]).find(x=>x.id===vid); toast(ok?a.email+" can now sign in as "+(v?v.name:"vendor")+".":"Request declined."); render(); if(data.access.length) openAccess(); else closeSheet(); }
+  catch(e){ toast(errText(e)); b.disabled=false; }
 }
 /* one segmented bar: parts of a whole, labelled in a legend with counts */
 function segBar(title, head, parts){
@@ -355,6 +403,7 @@ function dueRow(u){
 }
 function bindBoss(){
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const e=document.getElementById(b.dataset.go); if(e){ if(e.tagName==="DETAILS") e.open=true; e.scrollIntoView({behavior:"smooth",block:"start"}); } });
+  document.querySelectorAll("[data-acc]").forEach(b=>b.onclick=openAccess);
   document.querySelectorAll("[data-wab]").forEach(b=>b.onclick=()=>window.open(waLink(b.dataset.wab),"_blank","noopener"));
   document.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>remindWa(b.dataset.wa));
   document.querySelectorAll("[data-rem]").forEach(b=>b.onclick=()=>markReminded(b.dataset.rem));
@@ -497,7 +546,7 @@ function makeDemo(){
   const reports=[{report_id:"LV-1",job_id:"LC-0098",date:D(-1),unit:"Meeting room, Daikin 2.5 HP",technician:"Ali (sample)",condition:"Good",customer:"Sample Company"},{report_id:"LV-2",job_id:"LC-0097",date:D(-3),unit:"Counter, Midea 1.0 HP",technician:"Ali (sample)",condition:"Needs Attention",customer:"Dr. Sample"}];
   const tpl="Salam {name}, unit aircond di {location} ({unit}) sudah tiba masa servis. Servis terakhir {date}. Nak kami aturkan tarikh servis? Terima kasih. - Levchill";
   return {
-    boss:{name:"Admin",today:isoToday(),generated:pad(new Date().getHours())+":"+pad(new Date().getMinutes()),jobs:jobs.concat(done.slice(1)),uninvoiced:done,due:units.filter(u=>u.days!==null&&u.days<=30).sort((a,b)=>a.days-b.days),units,locations:loc,reports,
+    boss:{name:"Admin",access:[{email:"ali.sample@gmail.com",name:"Ali Sample",at:"today 9:15"}],vendors:[{id:"SUB-9001",name:"Sample Vendor"}],today:isoToday(),generated:pad(new Date().getHours())+":"+pad(new Date().getMinutes()),jobs:jobs.concat(done.slice(1)),uninvoiced:done,due:units.filter(u=>u.days!==null&&u.days<=30).sort((a,b)=>a.days-b.days),units,locations:loc,reports,
       leads:{bookings:[{id:"BKG-0001",name:"Mrs Sample (booking)",phone:"60120000000",service:"Cleaning and service",date:D(3),source:"WhatsApp"}],fresh:[{id:"LEAD-0065",name:"Sample Clinic D",stage:"Pertanyaan",source:"FB DM",area:"Setapak"}],stages:{"Prospek":64,"Pertanyaan":1},action_today:3},wa_template:tpl},
     subkon:{name:"Ali",company:"Sample Vendor",today:isoToday(),generated:"",jobs:jobs,reports}
   };
@@ -507,6 +556,7 @@ function demoApi(action, x){
     if(action==="load") res(Object.assign({ok:true,role:demo}, demo==="boss"?DEMO.boss:DEMO.subkon));
     else if(action==="status") res({ok:true,status:{"Bertolak":"On The Way","Sampai":"In Progress","Siap":"Done"}[x.status]});
     else if(action==="reminded") res({ok:true});
+    else if(action==="access"){ DEMO.boss.access=DEMO.boss.access.filter(r=>r.email!==x.email); res({ok:true,access:DEMO.boss.access}); }
     else if(action==="addUnit"){ const u=x.unit, id="AST-"+String(900+(DEMO.boss.units.length)).padStart(4,"0"); const L=DEMO.boss.locations.find(l=>l.id===u.location_id)||{name:u.location_name,customer:u.customer_name}; DEMO.boss.units.push({asset_id:id,location:L.name,customer:L.customer,sub_location:u.sub_location,brand:u.brand,hp:u.capacity_hp,type:u.unit_type,last:u.last_service_date,next:"",interval:+u.interval,days:null,reminded:""}); res({ok:true,asset_id:id}); }
     else res({ok:false,error:"action"});
   }, 350));
@@ -516,8 +566,8 @@ function demoApi(action, x){
 const qs=new URLSearchParams(location.search);
 if(qs.get("contoh")==="subkon") startDemo("subkon");
 else {
-  let saved=""; try{ saved=localStorage.getItem("lv-dash-pin")||""; }catch(e){}
-  if(saved && URL_API){ pin=saved; $("#app").innerHTML='<div class="spin">Opening dashboard…</div>'; api("load").then(openPapan).catch(e=>{ if(e&&e.error==="pin"){ try{ localStorage.removeItem("lv-dash-pin"); }catch(x){} } pin=""; showLogin(e&&e.error==="pin"?"Your PIN has changed. Enter the new PIN.":errText(e)); }); }
+  let saved="", ss=""; try{ saved=localStorage.getItem("lv-dash-pin")||""; ss=localStorage.getItem("lv-dash-sess")||""; }catch(e){}
+  if((ss||saved) && URL_API){ if(ss) sess=ss; else pin=saved; $("#app").innerHTML='<div class="spin">Opening dashboard…</div>'; api("load").then(openPapan).catch(e=>{ const gone=e&&(e.error==="pin"||e.error==="session"); if(gone){ try{ localStorage.removeItem("lv-dash-pin"); localStorage.removeItem("lv-dash-sess"); }catch(x){} } pin=""; sess=""; showLogin(e&&e.error==="pin"?"Your PIN has changed. Enter the new PIN.":errText(e), e&&e.error==="pin"); }); }
   else showLogin();
 }
 }

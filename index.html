@@ -227,18 +227,18 @@ h2 .bi .ms{font-size:.62em;margin-top:2px}
 <div id="toast" role="status"></div>
 <div id="dlg" role="dialog" aria-modal="true"><div class="box"><div id="dlgT" class="dt"></div><div class="row"><button id="dlgN">Batal</button><button class="pri" id="dlgY">Ya</button></div></div></div>
 <input type="file" id="file" accept="image/*" hidden>
-<script src="i18n.js"></script>
-<script src="logos.js"></script>
-<script src="pdf.js"></script>
-<script src="demo.js"></script>
-<script src="demo-img.js"></script>
+<script src="i18n.js?v=9"></script>
+<script src="logos.js?v=9"></script>
+<script src="pdf.js?v=9"></script>
+<script src="demo.js?v=9"></script>
+<script src="demo-img.js?v=9"></script>
 <script src="jspdf.umd.min.js"></script>
 <script src="jspdf.plugin.autotable.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const STEPS = LVPDF.STEPS, RELO = LVPDF.RELO, ALLST = STEPS.concat(RELO), SF = r => LVPDF.stepsFor(r && r.mode), INSP = LVPDF.INSP, CONDS = LVPDF.CONDS, JOBS = LVPDF.JOBS.filter(j=>j!=="Pemeriksaan");
+const STEPS = LVPDF.STEPS, RELO = LVPDF.RELO||[], ALLST = STEPS.concat(RELO), SF = r => (r && r.mode==="pindah" && RELO.length) ? RELO : STEPS, INSP = LVPDF.INSP, CONDS = LVPDF.CONDS, JOBS = LVPDF.JOBS.filter(j=>j!=="Pemeriksaan");
 const HP = ["1.0","1.5","2.0","2.5","3.0","4.0","5.0"], TYPES = ["Dinding","Siling","Kaset","Ducted","Berdiri","Lain-lain"], REF = ["R32","R410A","R22","Tidak pasti"];
 const WAR = ["","7 hari","14 hari","30 hari","90 hari"];
 const BRANDS = ["Daikin","Panasonic","Mitsubishi Electric","Midea","York","Acson","LG","Samsung","Sharp","Toshiba","Gree","Hisense","Haier","Carrier","Lain-lain"];

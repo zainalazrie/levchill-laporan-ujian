@@ -248,6 +248,7 @@ function dayDiff(s){ const d=pd(s), t=pd(isoToday()); return d&&t ? Math.round((
 function shortDate(s){ const d=pd(s); return d ? d.getDate()+" "+BULAN[d.getMonth()].slice(0,3) : ""; }
 function dmy(s){ const d=pd(s); return d ? pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear() : "-"; }
 function dayLabel(s){ const n=dayDiff(s); if(n===null) return "No date"; if(n===0) return "Today"; if(n===1) return "Tomorrow"; if(n===-1) return "Yesterday"; const d=pd(s); return HARI[d.getDay()]+", "+shortDate(s); }
+function fullDate(s){ const d=pd(s); return d ? HARI[d.getDay()]+", "+d.getDate()+" "+BULAN[d.getMonth()]+" "+d.getFullYear() : s; }
 function longToday(){ const d=new Date(); return HARI[d.getDay()]+", "+d.getDate()+" "+BULAN[d.getMonth()]; }
 function greet(){ const h=new Date().getHours(); return h<12?"Good morning":h<18?"Good afternoon":"Good evening"; }
 function rm(v){ const n=Number(String(v||"").replace(/[^\d.]/g,"")); return n ? "RM"+n.toLocaleString("en-MY",{minimumFractionDigits:0,maximumFractionDigits:2}) : "-"; }
@@ -369,7 +370,7 @@ function bossHome(note){
   const overdue=d.due.filter(u=>u.days<0).length;
   const unInvTotal=d.uninvoiced.reduce((s,j)=>s+(Number(String(j.amount||"").replace(/[^\d.]/g,""))||0),0);
   const newLeads=d.leads.bookings.length+d.leads.fresh.length;
-  let h = nextCard(d, today) + (note||"") + jobsChart(d) + unitsChart(d) + `<div class="grp" style="padding:6px 4px 10px">Details</div>`;
+  let h = nextCard(d, today) + `<button class="pri fab" id="bJob" style="margin-top:12px">+ New job</button>` + (note||"") + jobsChart(d) + unitsChart(d) + `<div class="grp" style="padding:6px 4px 10px">Details</div>`;
   // jobs
   const grp={lewat:[],hari:[],depan:[],lepas:[]};
   d.jobs.forEach(j=>{ const n=dayDiff(j.date); if(n!==null && n<0 && !DONE.includes(j.status)) grp.lewat.push(j); else if(n===0 || n===null) grp.hari.push(j); else if(n>0) grp.depan.push(j); else grp.lepas.push(j); });
@@ -476,6 +477,7 @@ function bindBoss(){
   const s=$("#uq"); if(s){ s.oninput=()=>{ unitQuery=s.value; $("#ulist").innerHTML=unitList(); bindUnitRows(); }; }
   document.querySelectorAll("[data-uf]").forEach(b=>b.onclick=()=>{ unitFilter=b.dataset.uf; render(); });
   const a=$("#bAdd"); if(a) a.onclick=openAdd;
+  const jb=$("#bJob"); if(jb) jb.onclick=openJob;
   bindUnitRows();
 }
 function bindUnitRows(){ document.querySelectorAll("#ulist [data-wa]").forEach(b=>b.onclick=()=>remindWa(b.dataset.wa)); }
@@ -540,6 +542,52 @@ function openAdd(){
   $("#aSave").onclick=saveUnit;
 }
 function closeSheet(){ $("#sheet").style.display="none"; }
+/* ---- new job (v9.12): admin picks a place, job type, date, time and vendor; one row goes to FM Master Jobs ---- */
+const JOB_TYPES=["Service","Inspection","Repair","Relocation","Installation"];
+function tomorrowIso(){ const t=new Date(); t.setDate(t.getDate()+1); return t.getFullYear()+"-"+pad(t.getMonth()+1)+"-"+pad(t.getDate()); }
+function openJob(){
+  const locs=(data.locations||[]).slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")), vend=data.vendors||[];
+  $("#sheetBox").innerHTML = `<div class="bh"><h2>New job</h2><button class="ghost" id="sx">Close</button></div>
+    <div class="f"><label for="jLoc">Customer and place</label><select id="jLoc"><option value="">+ New customer…</option>${locs.map(l=>`<option value="${esc(l.id)}">${esc(l.name+(l.customer&&l.customer!==l.name?" · "+l.customer:""))}</option>`).join("")}</select>
+      <div id="jNew"><label for="jCust">Customer name</label><input id="jCust" autocomplete="off" placeholder="e.g. Puan Aini">
+      <label for="jCo">Premises / company name (if any)</label><input id="jCo" autocomplete="off" placeholder="e.g. Klinik DM Saujana Utama">
+      <label for="jPh">WhatsApp number</label><input id="jPh" type="tel" inputmode="tel" autocomplete="off">
+      <label for="jAd">Address</label><input id="jAd" autocomplete="off">
+      <label>Premises type</label>${chipRow("prem", PREM, "")}</div></div>
+    <div class="f"><label>Job type</label>${chipRow("jt", JOB_TYPES, "Service")}
+      <label for="jDate">Date</label><input id="jDate" type="date" value="${tomorrowIso()}" min="${isoToday()}">
+      <label for="jTime">Time</label><input id="jTime" type="time" value="10:00" step="900"></div>
+    <div class="f"><label for="jVen">Vendor</label><select id="jVen"><option value="">Not assigned yet</option>${vend.map(v=>`<option value="${esc(v.id)}"${vend.length===1?" selected":""}>${esc(v.name)}</option>`).join("")}</select>
+      <label for="jNote">Notes for the vendor</label><input id="jNote" maxlength="500" autocomplete="off" placeholder="e.g. 2 units, bring ladder"></div>
+    <button class="pri" id="jSave" style="width:100%;min-height:56px;font-size:18px">Add job</button>`;
+  $("#sheet").style.display="flex";
+  const sync=()=>{ $("#jNew").hidden=!!$("#jLoc").value; }; $("#jLoc").onchange=sync; sync();
+  $("#sheetBox").querySelectorAll(".chips[data-name] .chip").forEach(c=>c.onclick=()=>{ const row=c.parentNode, on=c.getAttribute("aria-pressed")==="true"; row.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed","false")); if(!on || row.dataset.name==="jt") c.setAttribute("aria-pressed","true"); });
+  $("#sx").onclick=closeSheet; $("#sheet").onclick=e=>{ if(e.target.id==="sheet") closeSheet(); };
+  $("#jSave").onclick=saveJob;
+}
+async function saveJob(){
+  const j={ location_id:$("#jLoc").value, customer_name:$("#jCust").value.trim(), company_name:$("#jCo").value.trim(), phone:$("#jPh").value.trim(), address:$("#jAd").value.trim(), premise_type:chipVal("prem"),
+    job_type:chipVal("jt"), date:$("#jDate").value, slot:$("#jTime").value, subcon_id:$("#jVen").value, notes:$("#jNote").value.trim() };
+  if(!j.location_id && !j.customer_name && !j.company_name){ toast("Pick the customer or type a new customer's name."); $("#jCust").focus(); return; }
+  if(!j.job_type){ toast("Pick the job type."); return; }
+  if(!j.date){ toast("Pick the date."); $("#jDate").focus(); return; }
+  const b=$("#jSave"); b.disabled=true; b.textContent="Adding…";
+  try{
+    const r=await api("addJob",{job:j});
+    const loc=(data.locations||[]).find(l=>l.id===j.location_id), place=loc?loc.name:(j.company_name||j.customer_name);
+    const when=fullDate(j.date)+(j.slot?", "+j.slot:"");
+    const msg="Salam. Ada job baru untuk you dari Levchill:\n"+j.job_type+" di "+place+"\n"+when+(j.notes?"\nNota: "+j.notes:"")+"\n\nButiran dan alamat dalam app Levchill: "+location.href.split(/[?#]/)[0];
+    const wa=(r.vendor_phone?"https://wa.me/"+r.vendor_phone:"https://wa.me/")+"?text="+encodeURIComponent(msg);
+    $("#sheetBox").innerHTML=`<div class="bh"><h2>Job added</h2><button class="ghost" id="sx">Close</button></div>
+      <div class="f" style="padding:16px"><div class="t" style="font-weight:600;font-size:17px">${esc(r.job_id||"")} · ${esc(j.job_type)}</div><div class="s" style="color:var(--mut);margin-top:4px">${esc(place)} · ${esc(when)}</div>
+      <p style="margin-top:12px">${r.vendor?`It is on ${esc(r.vendor)}'s dashboard now.`:"No vendor yet. Add one in FM Master, Jobs tab, subcon_id."}</p></div>
+      ${r.vendor?`<a class="pri" href="${esc(wa)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:16px;background:#25d366;color:#fff;font-weight:600;font-size:17px;text-decoration:none">Tell ${esc(r.vendor)} on WhatsApp</a>`:""}
+      <button id="jDone" style="width:100%;margin-top:10px">Done</button>`;
+    $("#sx").onclick=closeSheet; $("#jDone").onclick=closeSheet;
+    if(demo) render(); else await refresh(true, true);
+  }catch(e){ toast(errText(e)); b.disabled=false; b.textContent="Add job"; }
+}
 function chipVal(n){ const c=$(`#sheetBox .chips[data-name="${n}"] .chip[aria-pressed="true"]`); return c?c.dataset.v:""; }
 async function saveUnit(){
   const u={ location_id:$("#aLoc").value, customer_name:$("#aCust").value.trim(), company_name:$("#aCo").value.trim(), location_name:$("#aCo").value.trim()||$("#aCust").value.trim(), phone:$("#aPh").value.trim(), address:$("#aAd").value.trim(), premise_type:chipVal("prem"),

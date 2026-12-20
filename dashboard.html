@@ -86,7 +86,7 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 .row .acts button{min-height:40px;padding:8px 12px;font-size:14px}
 .empty{padding:18px 16px;color:var(--mut);font-size:15px}
 .pill{flex:none;font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--fill);color:var(--mut);white-space:nowrap}
-.pill.go{background:var(--infbg);color:var(--blue)}.pill.on{background:var(--ambbg);color:var(--amb)}.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}
+.pill.rv{background:var(--ambbg);color:var(--amb);box-shadow:inset 0 0 0 1px currentColor}.pill.go{background:var(--infbg);color:var(--blue)}.pill.on{background:var(--ambbg);color:var(--amb)}.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}
 .amt{font-weight:600;flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
 .chip{background:var(--fill);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:500;min-height:38px}
@@ -140,6 +140,19 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 #sheet .box{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:lvUp .3s var(--ease)}
 #sheet .bh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 #sheet h2{font-size:20px}
+.rvbar{background:var(--ambbg);color:var(--amb);border-radius:14px;padding:10px 12px;font-size:14px;margin:10px 0 4px}
+.rvbar b{display:block}
+.lv .bar{height:6px;border-radius:99px;background:var(--fill);overflow:hidden;margin-top:6px}.lv .bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.lv{cursor:pointer}
+.rv h3{font-size:16px;margin:16px 0 6px}
+.rv .kv{font-size:14px;color:var(--mut);margin:2px 0}
+.rv .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.rv .tags span{font-size:13px;padding:5px 10px;border-radius:99px;background:var(--fill)}
+.rv .tags.ok span{background:var(--okbg);color:var(--ok)}
+.rv .ucard{background:var(--card);border-radius:16px;padding:12px 14px;margin:10px 0;box-shadow:var(--shadow)}
+.rv .ucard b{font-size:15px}
+.rv .txt{white-space:pre-wrap;font-size:14px;background:var(--card);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow)}
+.rv .note2{font-size:13px;color:var(--mut);margin-top:14px}
 .f{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:6px 16px 14px;margin-bottom:12px}
 .f label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 0 6px}
 .f input,.f select{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid transparent;background:var(--fill);font-size:16px;min-height:48px}
@@ -222,9 +235,9 @@ const BRANDS = ["Daikin","Panasonic","Mitsubishi Electric","Midea","York","Acson
 const HP = ["1.0","1.5","2.0","2.5","3.0","4.0","5.0"], TYPES = ["Wall","Ceiling","Cassette","Ducted","Floor standing"], REF = ["R32","R410A","R22"], IV = ["3","4","6","12"];
 const PREM = ["Clinic","Office","Shop","House","Condo","Other"];
 const LOCS = ["Waiting area","Counter","Doctor room 1","Doctor room 2","Treatment room","Pharmacy","Office","Meeting room","Living room","Master bedroom","Bedroom 2"];
-const ST = {"Pending":["Not started",""],"Assigned":["Not started",""],"On The Way":["On the way","go"],"In Progress":["On site","on"],"Done":["Done","ok"],"Supervisor Approved":["Checked","ok"],"Boss Verified":["Verified","ok"]};
+const ST = {"Pending":["Not started",""],"Assigned":["Not started",""],"On The Way":["On the way","go"],"In Progress":["On site","on"],"Done":["Done","ok"],"Supervisor Approved":["Checked","ok"],"Boss Verified":["Verified","ok"],"Return Visit":["Return visit","rv"]};
 const DONE = ["Done","Supervisor Approved","Boss Verified"];
-const NEXT = {"Pending":"Bertolak","Assigned":"Bertolak","":"Bertolak","On The Way":"Sampai","In Progress":"Siap"};
+const NEXT = {"Pending":"Bertolak","Assigned":"Bertolak","":"Bertolak","On The Way":"Sampai","In Progress":"Siap","Return Visit":"Bertolak"};
 const NEXT_LBL = {"Bertolak":"I'm on my way","Sampai":"I've arrived","Siap":"Job done"};
 const ICON = {
   map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -393,9 +406,45 @@ function bossHome(note){
   if(!lh) lh=`<div class="empty">No new bookings or leads this week.</div>`;
   lh+=`<div class="chips">${stages}${L.action_today?`<span class="stat" style="background:var(--ambbg);color:var(--amb)">${L.action_today} need follow-up today</span>`:""}</div>`;
   h += `<details class="more" id="sLeads"><summary>Leads & bookings<small>${newLeads} new</small></summary><div class="card">${lh}</div></details>`;
+  // reports the vendors are still working on (v9.13)
+  h += `<details class="more" id="sLive"${(d.live||[]).some(x=>x.state!=="Submitted")?" open":""}><summary>Reports in progress<small>${(d.live||[]).filter(x=>x.state!=="Submitted").length} open</small></summary><div class="card">${liveRows(d.live||[])}</div></details>`;
   // reports
   h += `<details class="more" id="sRep"><summary>Service reports<small>${d.reports.length} latest</small></summary><div class="card">${d.reports.length?d.reports.map(r=>`<div class="row"><div class="when"><b>${esc(shortDate(r.date))}</b></div><div class="main"><div class="t">${esc(r.customer||r.job_id||r.report_id)}</div><div class="s">${esc([r.unit, r.technician].filter(Boolean).join(" · "))}</div></div>${r.condition?`<span class="pill ${r.condition==="Good"?"ok":r.condition==="Critical"?"bad":"on"}">${esc(r.condition==="Needs Attention"?"Needs attention":r.condition)}</span>`:""}</div>`).join(""):`<div class="empty">No reports in FM Master yet.</div>`}</div></details>`;
   return h;
+}
+/* reports from the form (v9.13): drafts, return visits, submitted */
+const LST={"Draft":["Draft","on"],"Return visit":["Return visit","rv"],"Submitted":["Submitted","ok"]};
+function liveRows(list){
+  if(!list.length) return `<div class="empty">No reports from the form yet. A vendor's report shows here while they fill it in.</div>`;
+  return list.map(x=>{ const st=LST[x.state]||[x.state,""]; const j=(data.jobs||[]).find(y=>y.job_id===x.job_id)||{};
+    return `<div class="row lv" data-live="${esc(x.job_id)}" role="button" tabindex="0"><div class="main"><div class="t">${esc(j.location||x.client||x.job_id)}</div><div class="s">${esc([x.mode, x.technician, x.state==="Return visit"?(x.next_visit?"next visit "+shortDate(x.next_visit):"next visit not set"):"updated "+liveTime(x.updated)].filter(Boolean).join(" · "))}</div><div class="bar"><i style="width:${Math.max(4,x.pct||0)}%"></i></div></div><span class="pill ${st[1]}">${esc(st[0])}${x.state==="Submitted"?"":" · "+(x.pct||0)+"%"}</span></div>`; }).join("");
+}
+function liveTime(t){ const m=/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/.exec(t||""); if(!m) return t||""; const n=dayDiff(m[1]); return (n===0?"today ":n===-1?"yesterday ":shortDate(m[1])+" ")+m[2]; }
+async function openLive(jobId){
+  $("#sheetBox").innerHTML=`<div class="bh"><h2>Service report</h2><button class="ghost" id="sx">Close</button></div><div class="empty">Getting the report from FM Master…</div>`;
+  $("#sheet").style.display="flex"; $("#sx").onclick=closeSheet; $("#sheet").onclick=e=>{ if(e.target.id==="sheet") closeSheet(); };
+  try{ const j=await api("getReport",{job_id:jobId}); if($("#sheet").style.display!=="flex") return; $("#sheetBox").innerHTML=`<div class="bh"><h2>Service report</h2><button class="ghost" id="sx">Close</button></div>`+liveView(j, jobId); $("#sx").onclick=closeSheet;
+    const c=$("#rvCont"); if(c) c.onclick=()=>{ location.href=reportLink((data.jobs||[]).find(y=>y.job_id===jobId)||{job_id:jobId}); }; }
+  catch(e){ $("#sheetBox").innerHTML=`<div class="bh"><h2>Service report</h2><button class="ghost" id="sx">Close</button></div><div class="empty">${esc(errText(e))}</div>`; $("#sx").onclick=closeSheet; }
+}
+function liveView(j, jobId){
+  const r=j.report; if(!r) return `<div class="empty">No report for this job yet.</div>`;
+  const v=r.view||{}, st=LST[j.state]||[j.state||"Draft",""], job=(data.jobs||[]).find(y=>y.job_id===jobId)||{};
+  const tags=(a,cls)=>a&&a.length?`<div class="tags ${cls||""}">${a.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:"";
+  let h=`<div class="rv"><div class="row" style="padding:0"><div class="main"><div class="t" style="font-size:18px">${esc(job.location||r.client||jobId)}</div><div class="s">${esc([r.no, v.mode, r.tech].filter(Boolean).join(" · "))}</div></div><span class="pill ${st[1]}">${esc(st[0])}</span></div>
+    <div class="lv"><div class="bar"><i style="width:${Math.max(4,r.pct||0)}%"></i></div><div class="kv">${r.pct||0}% filled in · ${r.photos||0} photos on the vendor's phone · updated ${esc(liveTime(j.updated))}</div></div>`;
+  if(j.state==="Return visit" && r.paused) h+=`<div class="rvbar"><b>Needs a return visit</b>${esc(r.paused.reasonEn||r.paused.reason||"")}${r.paused.note?": "+esc(r.paused.note):""}${r.paused.next?`<br>Next visit: ${esc(fullDate(r.paused.next))}`:"<br>Next visit date not set yet"}</div>`;
+  const vis=(v.visits||[]);
+  h+=`<h3>Visits</h3>`+vis.map((x,i)=>`<div class="kv"><b style="color:var(--ink)">Visit ${i+1}</b> · ${esc(dmy(x.date))} · ${esc(x.time)}${x.reason?" · "+esc(x.reason):""}${x.note?": "+esc(x.note):""}</div>`).join("")+(j.state==="Return visit"?"":`<div class="kv"><b style="color:var(--ink)">Visit ${vis.length+1}</b> · ${esc(dmy(v.date||r.date))} · ${esc([v.arrive||r.arrive, v.finish||r.finish].filter(Boolean).join("–")||"time not filled in")}</div>`);
+  if((v.jobs||[]).length) h+=`<h3>Work</h3>`+tags(v.jobs);
+  h+=`<h3>Units (${(v.units||[]).length})</h3>`+(v.units||[]).map(u=>`<div class="ucard"><b>${esc(u.name)}${u.newLoc?" → "+esc(u.newLoc):""}</b>${u.spec?`<div class="kv">${esc(u.spec)}</div>`:""}${u.outLoc?`<div class="kv">Outdoor unit: ${esc(u.outLoc)}</div>`:""}${u.readings.length||u.topup?`<div class="kv">${esc(u.readings.concat(u.topup?[u.topup]:[]).join(" · "))}</div>`:""}${u.cond?`<div class="kv">${esc(u.cond)}</div>`:""}${tags(u.done,"ok")}${u.todo&&u.todo.length?`<div class="kv">Not done yet: ${esc(u.todo.join(", "))}</div>`:""}${tags(u.findings)}${u.actions&&u.actions.length?`<div class="kv">Recommended: ${esc(u.actions.join(", "))}</div>`:""}<div class="kv">${u.photos} photos${u.outPhotos?", "+u.outPhotos+" of the outdoor unit":""}</div></div>`).join("");
+  if(v.issues) h+=`<h3>Findings</h3><div class="txt">${esc(v.issues)}</div>`;
+  if(v.recs) h+=`<h3>Recommendations</h3><div class="txt">${esc(v.recs)}</div>`;
+  if((v.parts||[]).length) h+=`<h3>Parts and materials</h3>`+tags(v.parts);
+  if(j.state!=="Submitted" && (v.missing||[]).length) h+=`<h3>Still to fill in</h3><div class="kv">${esc(v.missing.join(" · "))}</div>`;
+  h+=`<p class="note2">Photos and signatures stay on the vendor's phone and go into the PDF when the report is submitted.</p>`;
+  if(role==="subkon" && j.state!=="Submitted") h+=`<button class="pri big" id="rvCont" style="width:100%;margin-top:10px">Continue this report</button>`;
+  return h+`</div>`;
 }
 /* next to do: what needs the admin now, most urgent first */
 function nextCard(d, today){
@@ -408,6 +457,7 @@ function nextCard(d, today){
   const bk=d.leads.bookings;
   if(bk.length) it.push({lv:"amb",t:"Reply to "+plural(bk.length,"booking"),s:esc(bk[0].name||"")+(bk[0].service?" · "+esc(bk[0].service):""),b:bk[0].phone?"WhatsApp":"See bookings",wa:bk[0].phone||"",go:"sLeads"});
   if(d.leads.action_today) it.push({lv:"amb",t:"Follow up "+plural(d.leads.action_today,"lead")+" today",s:"From your leads list",b:"See leads",go:"sLeads"});
+  (d.live||[]).filter(x=>x.state==="Return visit").forEach(x=>{ const j=d.jobs.find(y=>y.job_id===x.job_id)||{}; it.push({lv:"amb",k:1,t:"Return visit: "+esc(j.location||x.client||x.job_id),s:esc([x.reason, x.next_visit?"next visit "+shortDate(x.next_visit):"next visit date not set", x.technician].filter(Boolean).join(" · ")),b:"See report",rep:x.job_id}); });
   const open=today.filter(j=>!DONE.includes(j.status));
   open.forEach(j=>{ const st=ST[j.status||""]||[j.status||"Not started"]; it.push({lv:"go",k:1,t:"Today "+esc(j.slot||"")+": "+esc(j.location||j.customer||j.job_id),s:esc([j.subcon||j.technician, st[0]].filter(Boolean).join(" · ")),b:"See job",go:"sJobs"}); });
   if(d.uninvoiced.length){ const tot=d.uninvoiced.reduce((s,j)=>s+(Number(String(j.amount||"").replace(/[^\d.]/g,""))||0),0); it.push({lv:"amb",t:"Invoice "+plural(d.uninvoiced.length,"finished job"),s:(tot?rm(tot)+" waiting to be billed":"Amounts not filled in yet"),b:"See list",go:"sInv"}); }
@@ -416,7 +466,7 @@ function nextCard(d, today){
   const rank=x=>x.acc?-1:x.lv==="bad"?0:x.k?1:x.lv==="amb"?2:3; it.sort((a,b)=>rank(a)-rank(b));
   const top=it.slice(0,3), rest=it.length-top.length;
   const ico={bad:"!",amb:"•",go:"›"};
-  const body = top.length ? top.map(x=>`<div class="nx ${x.lv}"><span class="dot" aria-hidden="true">${ico[x.lv]}</span><div class="main"><div class="t">${x.t}</div><div class="s">${x.s}</div></div><button class="${x.lv==="go"?"":"pri"}" ${x.acc?`data-acc="1"`:x.wa?`data-wab="${esc(x.wa)}"`:`data-go="${x.go}"`}>${esc(x.b)}</button></div>`).join("")
+  const body = top.length ? top.map(x=>`<div class="nx ${x.lv}"><span class="dot" aria-hidden="true">${ico[x.lv]}</span><div class="main"><div class="t">${x.t}</div><div class="s">${x.s}</div></div><button class="${x.lv==="go"?"":"pri"}" ${x.acc?`data-acc="1"`:x.rep?`data-live="${esc(x.rep)}"`:x.wa?`data-wab="${esc(x.wa)}"`:`data-go="${x.go}"`}>${esc(x.b)}</button></div>`).join("")
     : `<div class="nx ok"><span class="dot" aria-hidden="true">✓</span><div class="main"><div class="t">All clear</div><div class="s">Nothing needs you right now.</div></div></div>`;
   return `<section class="sec nextc"><div class="card"><div class="nh">Next to do${rest>0?`<small>+${rest} more</small>`:""}</div>${body}</div></section>`;
 }
@@ -453,9 +503,9 @@ function segBar(title, head, parts){
 }
 function jobsChart(d){
   const wk=d.jobs.filter(j=>{ const n=dayDiff(j.date); return n===null || n<=7; });
-  const c={ns:0,way:0,site:0,done:0}; wk.forEach(j=>{ const s=j.status||""; if(DONE.includes(s)) c.done++; else if(s==="On The Way") c.way++; else if(s==="In Progress") c.site++; else c.ns++; });
+  const c={ns:0,way:0,site:0,rv:0,done:0}; wk.forEach(j=>{ const s=j.status||""; if(DONE.includes(s)) c.done++; else if(s==="On The Way") c.way++; else if(s==="In Progress") c.site++; else if(s==="Return Visit") c.rv++; else c.ns++; });
   return segBar("Jobs this week", wk.length?c.done+" of "+wk.length+" done":"No jobs", [
-    {l:"Not started",n:c.ns,c:"s-ns",go:"sJobs"},{l:"On the way",n:c.way,c:"s-way",go:"sJobs"},{l:"On site",n:c.site,c:"s-site",go:"sJobs"},{l:"Done",n:c.done,c:"s-done",go:"sJobs"}]);
+    {l:"Not started",n:c.ns,c:"s-ns",go:"sJobs"},{l:"On the way",n:c.way,c:"s-way",go:"sJobs"},{l:"On site",n:c.site,c:"s-site",go:"sJobs"}].concat(c.rv?[{l:"Return visit",n:c.rv,c:"s-bad",go:"sLive"}]:[]).concat([{l:"Done",n:c.done,c:"s-done",go:"sJobs"}]));
 }
 function unitsChart(d){
   const all=(d.units&&d.units.length)?d.units:d.due; const c={od:0,due:0,ok:0,nd:0};
@@ -471,6 +521,7 @@ function dueRow(u){
 function bindBoss(){
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const e=document.getElementById(b.dataset.go); if(e){ if(e.tagName==="DETAILS") e.open=true; e.scrollIntoView({behavior:"smooth",block:"start"}); } });
   document.querySelectorAll("[data-acc]").forEach(b=>b.onclick=openAccess);
+  document.querySelectorAll("[data-live]").forEach(b=>{ b.onclick=()=>openLive(b.dataset.live); b.onkeydown=e=>{ if(e.key==="Enter") openLive(b.dataset.live); }; });
   document.querySelectorAll("[data-wab]").forEach(b=>b.onclick=()=>window.open(waLink(b.dataset.wab),"_blank","noopener"));
   document.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>remindWa(b.dataset.wa));
   document.querySelectorAll("[data-rem]").forEach(b=>b.onclick=()=>markReminded(b.dataset.rem));
@@ -607,10 +658,10 @@ function subkonHome(){
   let h=`<section class="sec"><div class="sh"><h2>Today's jobs</h2><small>${todays.length} ${todays.length===1?"job":"jobs"}</small></div>`;
   h += todays.length ? todays.map(jobCard).join("") : `<div class="card"><div class="empty">No jobs today. Take a rest.</div></div>`;
   h += `</section>`;
-  if(later.length) h += `<section class="sec"><div class="sh"><h2>Coming up</h2></div><div class="card">${later.map(j=>`<div class="row"><div class="when"><b>${esc(shortDate(j.date))}</b>${esc(j.slot||"")}</div><div class="main"><div class="t">${esc(j.location||j.customer)}</div><div class="s">${esc([j.job_type, j.address].filter(Boolean).join(" · "))}</div></div></div>`).join("")}</div></section>`;
+  if(later.length) h += `<section class="sec"><div class="sh"><h2>Coming up</h2></div><div class="card">${later.map(j=>`<div class="row"><div class="when"><b>${esc(shortDate(j.date))}</b>${esc(j.slot||"")}</div><div class="main"><div class="t">${esc(j.location||j.customer)}</div><div class="s">${esc([j.job_type, j.address].filter(Boolean).join(" · "))}</div></div>${j.status==="Return Visit"?pill(j.status):""}</div>`).join("")}</div></section>`;
   const loc=localReports().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,10);
   let rh="";
-  if(loc.length) rh+=`<div class="grp">On this phone</div>`+loc.map(r=>`<a class="row" style="text-decoration:none;color:inherit" href="index.html?buka=${encodeURIComponent(r.id)}"><div class="main"><div class="t">${esc(r.client||"No name")}</div><div class="s">${esc([r.no, dmy(r.date)].filter(Boolean).join(" · "))}</div></div><span class="pill ${r.status==="dihantar"?"ok":"on"}">${r.status==="dihantar"?"Sent":"Draft"}</span></a>`).join("");
+  if(loc.length) rh+=`<div class="grp">On this phone</div>`+loc.map(r=>`<a class="row" style="text-decoration:none;color:inherit" href="index.html?buka=${encodeURIComponent(r.id)}"><div class="main"><div class="t">${esc(r.client||"No name")}</div><div class="s">${esc([r.no, dmy(r.date)].filter(Boolean).join(" · "))}</div></div><span class="pill ${r.status==="dihantar"?"ok":r.paused?"rv":"on"}">${r.status==="dihantar"?"Sent":r.paused?"Return visit":"Draft"}</span></a>`).join("");
   if(d.reports.length) rh+=`<div class="grp">In the Levchill system</div>`+d.reports.map(r=>`<div class="row"><div class="when"><b>${esc(shortDate(r.date))}</b></div><div class="main"><div class="t">${esc(r.customer||r.job_id)}</div><div class="s">${esc([r.unit, r.technician].filter(Boolean).join(" · "))}</div></div></div>`).join("");
   if(!rh) rh=`<div class="empty">No reports yet.</div>`;
   h += `<section class="sec"><div class="sh"><h2>My reports</h2></div><div class="card">${rh}</div><a class="rep" href="index.html" style="margin-top:12px;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);text-decoration:none;font-weight:600">Open report form</a></section>`;
@@ -618,6 +669,9 @@ function subkonHome(){
 }
 function jobCard(j){
   const done=DONE.includes(j.status), nx=NEXT[j.status||""], st=j.status||"Pending";
+  const lv=(data.live||[]).find(x=>x.job_id===j.job_id), mine=localReports().find(r=>r.job===j.job_id && r.status!=="dihantar");
+  const pz=(mine&&mine.paused)||null, rv=st==="Return Visit"||(lv&&lv.state==="Return visit");
+  const rvTxt = rv ? `<div class="rvbar"><b>Return visit needed</b>${esc((pz&&(LVT_EN[pz.reason]||pz.reason))||(lv&&lv.reason)||"")}${(pz&&pz.next)||(lv&&lv.next_visit)?" · next visit "+esc(shortDate((pz&&pz.next)||lv.next_visit)):""}<br>Tap I'm on my way, then Continue service report. Today's work is kept.</div>` : "";
   const lvl = st==="On The Way"?1 : st==="In Progress"?2 : done?3 : 0;
   const q=encodeURIComponent(j.address||j.location||"");
   const overdue = dayDiff(j.date)<0;
@@ -633,11 +687,13 @@ function jobCard(j){
     ${j.contact?`<div class="units">Contact: <b style="color:var(--ink)">${esc(j.contact)}</b></div>`:""}
     ${j.units&&j.units.length?`<div class="units">${j.units.length} ${j.units.length===1?"unit":"units"}: ${j.units.map(u=>`<span>${esc(unitName(u))}</span>`).join("")}</div>`:""}
     ${j.notes?`<div class="units">Notes: ${esc(j.notes)}</div>`:""}
+    ${rvTxt}
     <div class="track">${["On the way","On site","Done"].map((s,i)=>`<div class="${lvl>i?(done?"done on":"on"):""}"><i></i>${s}</div>`).join("")}</div>
     ${done?`<div class="donebar">Job done. Thank you!</div>`:`<button class="pri next" data-st="${esc(nx)}" data-job="${esc(j.job_id)}">${esc(NEXT_LBL[nx])}</button>`}
-    <a class="rep" href="${esc(reportLink(j))}">Fill in service report</a>
+    <a class="rep" href="${esc(reportLink(j))}">${mine||lv&&lv.state!=="Submitted"?"Continue service report":lv?"Open service report":"Fill in service report"}</a>
   </div>`;
 }
+const LVT_EN={"Perlu tambah gas":"Gas top-up needed","Perlu alat ganti":"Spare part needed","Pelanggan tiada di premis":"Customer not on site","Masa tidak cukup":"Not enough time","Cuaca / akses":"Weather / access","Lain-lain":"Other"};
 function bindSubkon(){ document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>setStatus(b.dataset.job, b.dataset.st, b)); }
 async function setStatus(id, st, b){
   if(st==="Siap" && !(await ask("Mark this job as done?","Yes, done"))) return;
@@ -660,9 +716,9 @@ function makeDemo(){
   const reports=[{report_id:"LV-1",job_id:"LC-0098",date:D(-1),unit:"Meeting room, Daikin 2.5 HP",technician:"Ali (sample)",condition:"Good",customer:"Sample Company"},{report_id:"LV-2",job_id:"LC-0097",date:D(-3),unit:"Counter, Midea 1.0 HP",technician:"Ali (sample)",condition:"Needs Attention",customer:"Dr. Sample"}];
   const tpl="Salam {name}, unit aircond di {location} ({unit}) sudah tiba masa servis. Servis terakhir {date}. Nak kami aturkan tarikh servis? Terima kasih. - Levchill";
   return {
-    boss:{name:"Admin",access:[{email:"ali.sample@gmail.com",name:"Ali Sample",at:"today 9:15"}],vendors:[{id:"SUB-9001",name:"Sample Vendor"}],today:isoToday(),generated:pad(new Date().getHours())+":"+pad(new Date().getMinutes()),jobs:jobs.concat(done.slice(1)),uninvoiced:done,due:units.filter(u=>u.days!==null&&u.days<=30).sort((a,b)=>a.days-b.days),units,locations:loc,reports,
+    boss:{name:"Admin",live:[{job_id:"LC-0102",report_no:"LV-SAMPLE-02",technician:"Ali (sample)",client:"Dr. Sample",mode:"Service",state:"Return visit",pct:72,visit_no:1,next_visit:D(2),reason:"Gas top-up needed: R32 low, bring a gas tank",photos:9,updated:D(0)+" 15:30"},{job_id:"LC-0101",report_no:"LV-SAMPLE-01",technician:"Ali (sample)",client:"Sample Dental Sdn Bhd",mode:"Service",state:"Draft",pct:45,visit_no:1,photos:6,updated:D(0)+" 11:05"}],access:[{email:"ali.sample@gmail.com",name:"Ali Sample",at:"today 9:15"}],vendors:[{id:"SUB-9001",name:"Sample Vendor"}],today:isoToday(),generated:pad(new Date().getHours())+":"+pad(new Date().getMinutes()),jobs:jobs.concat(done.slice(1)),uninvoiced:done,due:units.filter(u=>u.days!==null&&u.days<=30).sort((a,b)=>a.days-b.days),units,locations:loc,reports,
       leads:{bookings:[{id:"BKG-0001",name:"Mrs Sample (booking)",phone:"60120000000",service:"Cleaning and service",date:D(3),source:"WhatsApp"}],fresh:[{id:"LEAD-0065",name:"Sample Clinic D",stage:"Pertanyaan",source:"FB DM",area:"Setapak"}],stages:{"Prospek":64,"Pertanyaan":1},action_today:3},wa_template:tpl},
-    subkon:{name:"Ali",company:"Sample Vendor",today:isoToday(),generated:"",jobs:jobs,reports}
+    subkon:{name:"Ali",company:"Sample Vendor",today:isoToday(),generated:"",jobs:jobs,reports,live:[]}
   };
 }
 function demoApi(action, x){
@@ -670,6 +726,10 @@ function demoApi(action, x){
     if(action==="load") res(Object.assign({ok:true,role:demo}, demo==="boss"?DEMO.boss:DEMO.subkon));
     else if(action==="status") res({ok:true,status:{"Bertolak":"On The Way","Sampai":"In Progress","Siap":"Done"}[x.status]});
     else if(action==="reminded") res({ok:true});
+    else if(action==="getReport"){ const x0=(DEMO.boss.live||[]).find(y=>y.job_id===x.job_id); res({ok:true,state:x0?x0.state:"Draft",updated:x0?x0.updated:"",report:x0?{no:x0.report_no,tech:x0.technician,client:x0.client,pct:x0.pct,photos:x0.photos,date:isoToday(),arrive:"11:05",finish:"",paused:x0.state==="Return visit"?{reasonEn:"Gas top-up needed",note:"R32 low, bring a gas tank",next:x0.next_visit}:null,
+      view:{mode:"Service",jobs:["Cleaning and service - canvass"],date:isoToday(),arrive:"11:05",finish:x0.state==="Return visit"?"15:30":"",visits:x0.state==="Return visit"?[{date:isoToday(),time:"11:05–15:30",reason:"Gas top-up needed",note:"R32 low, bring a gas tank"}]:[],
+        units:[{name:"Unit 1 · Counter",spec:"Midea · 1.0 HP · Wall · R32",outLoc:"Back corridor",readings:["Gas before 60 psi","Air out 16 °C"],topup:"",cond:"Before: Dirty",done:["Floor protection","Gas level","Filter cleaning"],todo:["Coil cleaning","Outdoor unit cleaning"],findings:[],actions:[],photos:5,outPhotos:2},{name:"Unit 2 · Doctor room",spec:"York · 1.5 HP · Ceiling",readings:[],topup:"",cond:"",done:["Floor protection"],todo:["Gas level"],findings:[],actions:[],photos:4,outPhotos:0}],
+        issues:"1. Low gas (Gas rendah)",recs:"",parts:[],missing:["Customer signature"]}}:null}); }
     else if(action==="access"){ DEMO.boss.access=DEMO.boss.access.filter(r=>r.email!==x.email); res({ok:true,access:DEMO.boss.access}); }
     else if(action==="addUnit"){ const u=x.unit, id="AST-"+String(900+(DEMO.boss.units.length)).padStart(4,"0"); const L=DEMO.boss.locations.find(l=>l.id===u.location_id)||{name:u.location_name,customer:u.customer_name}; DEMO.boss.units.push({asset_id:id,location:L.name,customer:L.customer,sub_location:u.sub_location,brand:u.brand,hp:u.capacity_hp,type:u.unit_type,last:u.last_service_date,next:"",interval:+u.interval,days:null,reminded:""}); res({ok:true,asset_id:id}); }
     else res({ok:false,error:"action"});

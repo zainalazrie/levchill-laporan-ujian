@@ -22,6 +22,8 @@
     { k: "ujian", t: "Uji jalan & suhu", en: "Test run & temperature", slots: ["Selepas kerja"] },
     { k: "kemas", t: "Kemas tapak", en: "Site clean-up", slots: ["Selepas kerja"] }
   ];
+  /* outdoor unit photos for every report type (v9.13, boss 20 Dec: "takda ruang outdoor unit") */
+  var OUT = { k: "out", t: "Unit luar (outdoor)", en: "Outdoor unit", slots: ["Unit luar sebelum", "Unit luar selepas", "Label nama unit luar"] };
   function stepsFor(mode) { return mode === "pindah" ? RELO : STEPS; }
   var JOBS = ["Cleaning and service - canvass", "Cleaning and service - top overhaul", "Cleaning and service - major overhaul", "Repair", "Gas topup", "Installation", "Relocation", "Pemeriksaan"];
   var INSP = {
@@ -151,6 +153,12 @@
       ["Technician\nJuruteknik", s(r.tech), "Job type\nJenis kerja", insp ? "Inspection / troubleshooting (Pemeriksaan)" : (r.jobs || []).join(", ")]
     ], { 0: { fontStyle: "bold", textColor: NAVY, fillColor: LIGHT, cellWidth: 30 }, 2: { fontStyle: "bold", textColor: NAVY, fillColor: LIGHT, cellWidth: 30 } },
       { showHead: "never" });
+    var visits = r.visits || [];
+    if (visits.length) {
+      var vrows = visits.map(function (v, i) { return ["Visit " + (i + 1) + "\nLawatan " + (i + 1), s(v.date), [s(v.arrive), s(v.finish)].filter(Boolean).join(" – "), [B(v.reason), s(v.note)].filter(Boolean).join(". ")]; });
+      vrows.push(["Visit " + (visits.length + 1) + "\nLawatan " + (visits.length + 1), s(r.date), times, r.status === "dihantar" ? "Job completed / Kerja selesai" : "In progress / Sedang dibuat"]);
+      table(["Visit\nLawatan", "Date\nTarikh", "Time\nMasa", "Reason / note\nSebab / catatan"], vrows, { 0: { cellWidth: 24, fontStyle: "bold", textColor: NAVY }, 1: { cellWidth: 24 }, 2: { cellWidth: 26 } });
+    }
 
     var units = r.units || [];
     section("2.  UNITS & READINGS  /  UNIT & BACAAN");
@@ -174,6 +182,21 @@
       pics.forEach(function (p, i) { photo(p.data, p.label, M + i * (bw + 6), y, bw, bh, p.tag); });
       y += bh + 6;
     }
+    function outBlock(u, ui) {
+      var v = (u.steps || {}).out || {};
+      var pics = (v.photos || []).map(function (p, i) { return { data: p ? img(p) : null, label: P(OUT.slots[i] || ""), tag: [ui, "out", i] }; }).filter(function (p) { return p.data; });
+      if (!pics.length && !s(u.outLoc) && !s(v.note)) return;
+      need(pics.length ? 60 : 12);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.setTextColor.apply(doc, INK);
+      doc.text(OUT.en, M, y + 4);
+      var tw0 = doc.getTextWidth(OUT.en);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor.apply(doc, GREY);
+      doc.text(OUT.t, M + tw0 + 3, y + 4);
+      var info = [s(u.outLoc) ? "Location / Lokasi: " + B(u.outLoc) : "", s(v.note)].filter(Boolean).join("  |  ");
+      if (info) { doc.setTextColor.apply(doc, NAVY); doc.setFont("helvetica", "bold"); doc.text(doc.splitTextToSize(info, CW - tw0 - 40)[0], W - M, y + 4, { align: "right" }); }
+      y += 6.5;
+      for (var i = 0; i < pics.length; i += 2) picRow(pics.slice(i, i + 2));
+    }
     if (insp) {
       section("3.  INSPECTION & PHOTOS  /  PEMERIKSAAN & GAMBAR");
       units.forEach(function (u, ui) {
@@ -195,6 +218,7 @@
           { showHead: "never", didParseCell: function (d) { if (d.section === "body" && d.row.index === 4 && d.column.index === 1 && d.cell.raw === B("Segera")) { d.cell.styles.textColor = [194, 38, 29]; d.cell.styles.fontStyle = "bold"; } } });
         var pics = (q.photos || []).map(function (p, i) { return { data: p ? img(p) : null, label: P(INSP.slots[i] || ""), tag: [ui, "insp", i] }; }).filter(function (p) { return p.data; });
         if (pics.length) picRow(pics);
+        outBlock(u, ui);
         y += 2;
       });
     } else {
@@ -232,6 +256,7 @@
         pics.forEach(function (p, i) { photo(p.data, p.label, M + i * (bw + 6), y, bw, bh, p.tag); });
         y += bh + 6;
       });
+      outBlock(u, ui);
       y += 2;
     });
     }
@@ -316,5 +341,5 @@
     return doc;
   }
 
-  g.LVPDF = { build: build, STEPS: STEPS, RELO: RELO, stepsFor: stepsFor, JOBS: JOBS, INSP: INSP, CONDS: CONDS, brandOf: brandOf };
+  g.LVPDF = { build: build, STEPS: STEPS, RELO: RELO, OUT: OUT, stepsFor: stepsFor, JOBS: JOBS, INSP: INSP, CONDS: CONDS, brandOf: brandOf };
 })(typeof window !== "undefined" ? window : globalThis);

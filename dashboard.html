@@ -145,6 +145,39 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 #dlg .bb{display:flex;gap:10px}#dlg .bb button{flex:1}
 #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(29,29,31,.9);color:#fff;padding:12px 20px;border-radius:99px;font-size:15px;display:none;z-index:40;max-width:90vw;text-align:center;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .spin{text-align:center;color:var(--mut);padding:40px 0}
+/* induction (v9.8) */
+#intro{position:fixed;inset:0;z-index:25;background:var(--bg);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));animation:lvIn .3s var(--ease)}
+#intro .ib{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+#intro .ib .stp{font-size:14px;font-weight:600;color:var(--mut)}
+#intro .skip{background:none;color:var(--blue);min-height:44px;padding:8px 4px;font-size:16px}
+#intro .slide{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:460px;width:100%;margin:0 auto;animation:lvIn .3s var(--ease)}
+#intro .art{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:22px 18px;display:flex;flex-direction:column;gap:10px;align-items:center;margin-bottom:28px;pointer-events:none;user-select:none}
+#intro h2{font-size:30px;font-weight:700;line-height:1.15}
+#intro h2 .ms,#intro p .ms{display:block;font-weight:400;color:var(--mut);letter-spacing:0}
+#intro h2 .ms{font-size:17px;margin-top:6px}
+#intro p{font-size:17px;margin-top:14px}
+#intro p .ms{font-size:15px;margin-top:2px}
+#intro .dots{display:flex;justify-content:center;gap:8px;margin:18px 0}
+#intro .dots i{width:8px;height:8px;border-radius:99px;background:var(--line);transition:width .25s var(--ease),background .25s var(--ease)}
+#intro .dots i.on{width:22px;background:var(--blue)}
+#intro .nav{display:flex;gap:10px;max-width:460px;width:100%;margin:0 auto}
+#intro .nav button{min-height:58px;font-size:18px}
+#intro .nav .pri{flex:1}
+#intro .ix{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:12px 16px;font-weight:600;font-size:16px;background:var(--fill);color:var(--blue);min-height:48px;width:100%}
+#intro .ix.p{background:var(--blue);color:light-dark(#fff,#04111f)}
+#intro .ix.g{background:#fff;color:#1f1f1f;border:1px solid #dadce0;border-radius:99px;font-weight:500;width:auto}
+#intro .ix.wa{background:#25d366;color:#fff}
+#intro .ix svg{width:20px;height:20px;flex:none}
+#intro .lk4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+#intro .lk4 span{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--fill);border-radius:14px;padding:10px 4px;color:var(--blue);font-size:13px;font-weight:600}
+#intro .lk4 svg{width:22px;height:22px}
+#intro .tr3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+#intro .tr3 div{text-align:center;font-size:12px;font-weight:600;color:var(--mut)}
+#intro .tr3 div i{display:block;height:6px;border-radius:99px;background:var(--fill);margin-bottom:5px}
+#intro .tr3 div.on{color:var(--ink)}#intro .tr3 div.on i{background:var(--blue)}
+#intro .ph2{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+#intro .ph2 div{aspect-ratio:16/9;border-radius:12px;background:var(--fill);display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--mut)}
+#intro .big{font-size:44px;line-height:1}
 @keyframes lvIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes lvPop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @keyframes lvUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
@@ -160,6 +193,7 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 <nav class="tabs" id="tabs" hidden></nav>
 <div id="sheet" role="dialog" aria-modal="true"><div class="box" id="sheetBox"></div></div>
 <div id="dlg" role="dialog" aria-modal="true"><div class="box"><div class="dt" id="dlgT"></div><div class="bb"><button id="dlgN">Batal</button><button class="pri" id="dlgY">Ya</button></div></div></div>
+<div id="intro" role="dialog" aria-modal="true" aria-label="Welcome to Levchill" hidden></div>
 <div id="toast" role="status"></div>
 <script src="logos.js"></script>
 <script src="config.js"></script>
@@ -256,8 +290,10 @@ function showPending(email){
   $("#app").innerHTML = `<div class="login sec"><div class="card">
     <h2>Waiting for approval</h2><p>${esc(email||"Your Google account")} is new to Levchill. The admin has your request and approves it once.</p>
     <p style="margin-top:10px">After you are approved, sign in again.</p>
-    <button class="pri" id="bAgain" style="margin-top:16px">Sign in again</button></div></div>`;
+    <button class="pri" id="bAgain" style="margin-top:16px">Sign in again</button></div>
+    <button class="ghost linkb" id="bTour">While you wait, see how it works</button></div>`;
   $("#bAgain").onclick=()=>showLogin();
+  $("#bTour").onclick=()=>showIntro("Done");
 }
 async function login(){
   const v=$("#pin").value.replace(/\s/g,"");
@@ -272,6 +308,7 @@ function openPapan(j){
   data=j; role=j.role; tab="home";
   $("#icons").hidden=false; $("#bHelp").href = role==="boss" ? "help.html#admin" : "help.html";
   render();
+  if(role==="subkon" && !demo && !introDone()) showIntro("See my jobs");
   clearInterval(pollT); if(!demo) pollT=setInterval(()=>{ if(document.visibilityState==="visible" && !busy && !$("#sheet").style.display.includes("flex")) refresh(true); }, 120000);
 }
 async function refresh(quiet){
@@ -565,13 +602,41 @@ function demoApi(action, x){
   }, 350));
 }
 
+/* ---------------- induction (v9.8): first time on this phone, a short tour before anything else ---------------- */
+const INTRO_KEY="lv-intro-done";
+function introDone(){ try{ return localStorage.getItem(INTRO_KEY)==="1"; }catch(e){ return true; } }
+const INTRO=[
+  {h:"Welcome to Levchill",m:"Selamat datang ke Levchill",p:"Your jobs, status and service reports, all in one place.",pm:"Kerja, status dan laporan servis anda di satu tempat.",art:`<div style="background:linear-gradient(180deg,#0d1b33,#13284a);border-radius:18px;padding:20px 26px"><img src="${window.LV_LOGO_W||""}" alt="" style="height:28px;display:block"></div>`},
+  {h:"Sign in with Google",m:"Log masuk dengan Google",p:"The first time, Levchill admin approves you once.",pm:"Kali pertama, admin Levchill luluskan anda sekali sahaja.",art:`<span class="ix g"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C[REDACTED-PAN]l7.8 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg> Sign in with Google</span>`},
+  {h:"Your jobs are on Home",m:"Kerja anda ada di Home",p:"Tap Map or Waze to go. Call or WhatsApp the customer.",pm:"Tekan Map atau Waze untuk jalan. Call atau WhatsApp pelanggan.",art:`<div class="lk4"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Map</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/></svg>Waze</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Call</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.5l1-1.3 1.8.8-.4 1.5c-3.6.3-7.2-3.3-6.9-6.9l1.5-.4.8 1.8z"/></svg>WhatsApp</span></div>`},
+  {h:"Tap your status",m:"Tekan status anda",p:"I'm on my way, then I've arrived, then Job done.",pm:"Bertolak, sampai, kemudian kerja siap.",art:`<div class="tr3"><div class="on"><i></i>On the way</div><div class="on"><i></i>On site</div><div><i></i>Done</div></div><span class="ix p">I've arrived</span>`},
+  {h:"Fill in the service report",m:"Isi laporan servis",p:"Tick each step and take Before and After photos. You sign, then the customer.",pm:"Tanda langkah, ambil gambar Sebelum dan Selepas. Anda tandatangan, kemudian pelanggan.",art:`<div class="ph2"><div>Before</div><div>After</div></div><span class="ix">Fill in service report</span>`},
+  {h:"Submit and share the PDF",m:"Hantar dan kongsi PDF",p:"Tap Submit report, then share the PDF to WhatsApp Levchill.",pm:"Tekan Submit report, kemudian kongsi PDF ke WhatsApp Levchill.",art:`<span class="ix p">Submit report</span><span class="ix wa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.5l1-1.3 1.8.8-.4 1.5c-3.6.3-7.2-3.3-6.9-6.9l1.5-.4.8 1.8z"/></svg>Share to WhatsApp</span>`},
+  {h:"Need help? Tap ?",m:"Perlukan bantuan? Tekan ?",p:"The ? button at the top opens the full guide any time.",pm:"Butang ? di atas buka panduan penuh bila-bila masa.",art:`<span class="big" style="width:64px;height:64px;border-radius:99px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:30px">?</span>`}
+];
+function showIntro(endLabel, onDone){
+  const box=$("#intro"); let i=0, x0=null;
+  const finish=()=>{ try{ localStorage.setItem(INTRO_KEY,"1"); }catch(e){} box.hidden=true; box.innerHTML=""; document.body.style.overflow=""; if(onDone) onDone(); };
+  const draw=()=>{ const s=INTRO[i], last=i===INTRO.length-1;
+    box.innerHTML=`<div class="ib"><span class="stp">${i+1} of ${INTRO.length}</span>${last?"":`<button class="skip" id="iSkip">Skip</button>`}</div>
+      <div class="slide"><div class="art">${s.art}</div><h2>${esc(s.h)}<span class="ms">${esc(s.m)}</span></h2><p>${esc(s.p)}<span class="ms">${esc(s.pm)}</span></p></div>
+      <div class="dots">${INTRO.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div>
+      <div class="nav">${i>0?`<button id="iBack">Back</button>`:""}<button class="pri" id="iNext">${last?esc(endLabel||"Get started"):"Next"}</button></div>`;
+    $("#iNext").onclick=()=>{ if(last) finish(); else { i++; draw(); } };
+    const bk=$("#iBack"); if(bk) bk.onclick=()=>{ i--; draw(); };
+    const sk=$("#iSkip"); if(sk) sk.onclick=finish;
+  };
+  box.ontouchstart=e=>{ x0=e.touches[0].clientX; };
+  box.ontouchend=e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0; x0=null; if(dx<-50 && i<INTRO.length-1){ i++; draw(); } else if(dx>50 && i>0){ i--; draw(); } };
+  document.body.style.overflow="hidden"; box.hidden=false; draw();
+}
 /* ---------------- mula ---------------- */
 const qs=new URLSearchParams(location.search);
 if(qs.get("contoh")==="subkon") startDemo("subkon");
 else {
   let saved="", ss=""; try{ saved=localStorage.getItem("lv-dash-pin")||""; ss=localStorage.getItem("lv-dash-sess")||""; }catch(e){}
   if((ss||saved) && URL_API){ if(ss) sess=ss; else pin=saved; $("#app").innerHTML='<div class="spin">Opening dashboard…</div>'; api("load").then(openPapan).catch(e=>{ const gone=e&&(e.error==="pin"||e.error==="session"); if(gone){ try{ localStorage.removeItem("lv-dash-pin"); localStorage.removeItem("lv-dash-sess"); }catch(x){} } pin=""; sess=""; showLogin(e&&e.error==="pin"?"Your PIN has changed. Enter the new PIN.":errText(e), e&&e.error==="pin"); }); }
-  else showLogin();
+  else { showLogin(); if(!introDone() || qs.get("intro")==="1") showIntro("Sign in"); }
 }
 }
 </script>

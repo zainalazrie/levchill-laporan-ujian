@@ -325,15 +325,15 @@ function openPapan(j){
   if(role==="subkon" && !demo && !introDone()) showIntro("See my jobs");
   clearInterval(pollT); if(!demo) pollT=setInterval(()=>{ if(document.visibilityState==="visible" && !busy && !$("#sheet").style.display.includes("flex")) refresh(true); }, 120000);
 }
-async function refresh(quiet){
+async function refresh(quiet, fresh){
   if(busy) return; busy=true;
   $("#upd").hidden=false;
-  try{ const j=await api("load"); data=j; role=j.role; saveCache(j); render(); if(!quiet) toast("Updated "+(j.generated||"")); }
+  try{ const j=await api("load", fresh?{fresh:true}:null); data=j; role=j.role; saveCache(j); render(); if(!quiet) toast("Updated "+(j.generated||"")); }
   catch(e){ if(e && (e.error==="pin"||e.error==="session")){ busy=false; logout(errText(e)); return; } if(!quiet) toast(errText(e)); else if(e && !e.error) toast("No connection. Showing the last saved copy."); }
   busy=false; $("#upd").hidden=true;
 }
 function logout(msg){ pin=""; sess=""; demo=""; clearCache(); $("#upd").hidden=true; try{ localStorage.removeItem("lv-dash-pin"); localStorage.removeItem("lv-dash-sess"); }catch(e){} try{ if(window.google&&google.accounts) google.accounts.id.disableAutoSelect(); }catch(e){} showLogin(msg||""); }
-$("#bRefresh").onclick=()=>refresh(false);
+$("#bRefresh").onclick=()=>refresh(false, true);
 $("#bOut").onclick=async()=>{ if(demo || await ask("Sign out of the dashboard? You will need to sign in again.","Sign out")) logout(); };
 
 /* ---------------- render ---------------- */
@@ -418,18 +418,23 @@ function openAccess(){
   const req=data.access||[], vend=data.vendors||[];
   $("#sheetBox").innerHTML = `<div class="bh"><h2>Sign-in requests</h2><button class="ghost" id="sx">Close</button></div>`+
     (req.length? req.map((a,i)=>`<div class="f acc"><div class="t">${esc(a.name||a.email)}</div><div class="s">${esc(a.email)}${a.at?" · asked "+esc(a.at):""}</div>
-      <label for="av${i}">Approve as</label><select id="av${i}"><option value="">Pick a vendor…</option>${vend.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}</option>`).join("")}</select>
+      <label for="av${i}">Approve as</label><select id="av${i}" data-av="${i}"><option value="">Pick a vendor…</option>${vend.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}</option>`).join("")}<option value="NEW">+ New vendor…</option><option value="ADMIN">Admin (sees everything, including prices)</option></select>
+      <div id="nv${i}" hidden><label for="nvn${i}">New vendor name</label><input id="nvn${i}" maxlength="80" autocomplete="organization" placeholder="Company name, for example Naqiudin Resources"><div class="s" style="margin-top:6px">You can change the name later in FM Master, Subcons tab.</div></div>
       <div class="row2"><button class="pri" data-ok="${i}">Approve</button><button data-no="${i}">Decline</button></div></div>`).join("")
     : `<div class="empty">No one is waiting.</div>`);
   $("#sheet").style.display="flex";
   $("#sx").onclick=closeSheet; $("#sheet").onclick=e=>{ if(e.target.id==="sheet") closeSheet(); };
-  $("#sheetBox").querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>decide(req[b.dataset.ok], $("#av"+b.dataset.ok).value, true, b));
+  $("#sheetBox").querySelectorAll("[data-av]").forEach(s=>s.onchange=()=>{ const i=s.dataset.av, box=$("#nv"+i); box.hidden=s.value!=="NEW"; if(s.value==="NEW"){ const n=$("#nvn"+i); n.focus(); } });
+  $("#sheetBox").querySelectorAll("[data-ok]").forEach(b=>b.onclick=async()=>{ const i=b.dataset.ok, vid=$("#av"+i).value, a=req[i];
+    if(vid==="ADMIN" && !(await ask("Make "+a.email+" an admin? Admins see every job, price and invoice.","Make admin"))) return;
+    decide(a, vid, true, b, vid==="NEW" ? ($("#nvn"+i).value||"").trim() : ""); });
   $("#sheetBox").querySelectorAll("[data-no]").forEach(b=>b.onclick=async()=>{ if(await ask("Decline "+(req[b.dataset.no].email)+"? They will not see any jobs.","Decline")) decide(req[b.dataset.no], "", false, b); });
 }
-async function decide(a, vid, ok, b){
+async function decide(a, vid, ok, b, vname){
   if(ok && !vid){ toast("Pick which vendor this person works for."); return; }
+  if(ok && vid==="NEW" && !vname){ toast("Type the new vendor's name."); return; }
   b.disabled=true;
-  try{ const r=await api("access",{email:a.email, subcon_id:vid, decision:ok?"approve":"decline"}); data.access=r.access||[]; const v=(data.vendors||[]).find(x=>x.id===vid); toast(ok?a.email+" can now sign in as "+(v?v.name:"vendor")+".":"Request declined."); render(); if(data.access.length) openAccess(); else closeSheet(); }
+  try{ const r=await api("access",{email:a.email, subcon_id:vid, vendor_name:vname||"", decision:ok?"approve":"decline"}); data.access=r.access||[]; if(r.vendors) data.vendors=r.vendors; saveCache(data); const v=(data.vendors||[]).find(x=>x.id===(r.subcon_id||vid)); toast(!ok?"Request declined.":vid==="ADMIN"?a.email+" is now an admin.":a.email+" can now sign in as "+(v?v.name:"vendor")+"."); render(); if(data.access.length) openAccess(); else closeSheet(); }
   catch(e){ toast(errText(e)); b.disabled=false; }
 }
 /* one segmented bar: parts of a whole, labelled in a legend with counts */

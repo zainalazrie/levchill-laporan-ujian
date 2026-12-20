@@ -25,6 +25,7 @@ a{color:var(--blue)}
 .hd img{height:22px;display:block}
 .hd .kick{font-size:11px;letter-spacing:.08em;font-weight:500;opacity:.85;margin-top:4px}
 .hd .icons{display:flex;gap:6px}
+.hd .icons .hlp{display:grid;place-items:center;width:40px;height:40px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-weight:700;font-size:17px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .hd .icons button{background:rgba(255,255,255,.14);color:#fff;min-height:40px;padding:8px 12px;font-size:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .hd h1{font-size:28px;margin-top:18px;font-weight:700}
 .hd .sub{opacity:.8;font-size:15px;margin-top:2px}
@@ -152,7 +153,7 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 </head>
 <body>
 <header class="hd">
-  <div class="top"><div><img id="logo" alt="Levchill"><div class="kick" id="kick">DASHBOARD</div></div><div class="icons" id="icons" hidden><button id="bRefresh" aria-label="Refresh">Refresh</button><button id="bOut">Sign out</button></div></div>
+  <div class="top"><div><img id="logo" alt="Levchill"><div class="kick" id="kick">DASHBOARD</div></div><div class="icons" id="icons" hidden><a class="hlp" id="bHelp" href="help.html" aria-label="How to use">?</a><button id="bRefresh" aria-label="Refresh">Refresh</button><button id="bOut">Sign out</button></div></div>
   <h1 id="hTitle">Levchill Dashboard</h1><div class="sub" id="hSub"></div>
 </header>
 <main id="app"></main>
@@ -232,7 +233,8 @@ function showLogin(msg, usePin){
   </div>
   ${GID&&URL_API?`<button class="ghost linkb" id="bSwap">${google?"Use a PIN instead":"Sign in with Google instead"}</button>`:""}
   <p style="margin:18px 4px 0">${URL_API?"New vendor? See how it works first:":"Not connected to FM Master yet. See a sample first:"}</p>
-  <div class="demoBtns"><button id="dSub">Vendor sample</button></div></div>`;
+  <div class="demoBtns"><button id="dSub">Vendor sample</button></div>
+  <a class="linkb" href="help.html" style="text-decoration:none">How to use Levchill</a></div>`;
   if(google) gRender(); else { $("#bIn").onclick=login; $("#pin").onkeydown=e=>{ if(e.key==="Enter") login(); }; }
   const sw=$("#bSwap"); if(sw) sw.onclick=()=>showLogin("", google);
   $("#dSub").onclick=()=>startDemo("subkon");
@@ -268,7 +270,7 @@ async function login(){
 function startDemo(r){ demo=r; DEMO = makeDemo(); openPapan(Object.assign({role:r}, r==="boss"?DEMO.boss:DEMO.subkon)); }
 function openPapan(j){
   data=j; role=j.role; tab="home";
-  $("#icons").hidden=false;
+  $("#icons").hidden=false; $("#bHelp").href = role==="boss" ? "help.html#admin" : "help.html";
   render();
   clearInterval(pollT); if(!demo) pollT=setInterval(()=>{ if(document.visibilityState==="visible" && !busy && !$("#sheet").style.display.includes("flex")) refresh(true); }, 120000);
 }

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d1b33">
+<title>How to use · Levchill</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#98989d);--line:light-dark(#e5e5ea,#38383a);--fill:light-dark(#f2f2f7,#2c2c2e);--blue:light-dark(#1b6fb5,#5fb3ee);--navy:#0d1b33;--ok:light-dark(#1d7533,#30d158);--okbg:light-dark(#eaf7ee,#0f2a17);--amb:light-dark(#9a5b00,#ffc66b);--ambbg:light-dark(#fff4e2,#3a2a10);--infbg:light-dark(#eaf3fb,#13263f);--ease:cubic-bezier(.25,.1,.25,1);--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(13,27,51,.06)}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.011em;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.022em}
+button{font:inherit;color:inherit;border:0;background:var(--fill);border-radius:14px;padding:12px 16px;font-weight:600;cursor:pointer;min-height:48px;transition:transform .15s var(--ease);-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+a{color:var(--blue)}
+.ms{display:block;font-size:.82em;font-weight:400;color:var(--mut);line-height:1.3;margin-top:2px;letter-spacing:0}
+header{background:linear-gradient(180deg,#0d1b33 0%,#13284a 100%);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 46px}
+header .top{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:680px;margin:0 auto}
+header img{height:22px;display:block}
+header .back{font-size:14px;font-weight:600;color:#fff;text-decoration:none;background:rgba(255,255,255,.14);padding:8px 14px;border-radius:99px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+header h1{font-size:30px;font-weight:700;margin:20px auto 0;max-width:680px}
+header h1 .ms{color:#c8d8eb;font-size:.55em;font-weight:500;margin-top:4px}
+main{max-width:680px;margin:-30px auto 0;padding:0 16px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card);border-radius:20px;padding:8px;box-shadow:var(--shadow);position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:3}
+.who button{background:transparent;font-size:16px;line-height:1.25;min-height:60px}
+.who button .ms{font-size:.8em}
+.who button[aria-pressed=true]{background:var(--navy);color:#fff}
+.who button[aria-pressed=true] .ms{color:#c8d8eb}
+.stage{font-size:13px;font-weight:600;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin:28px 6px 10px}
+.stage .ms{text-transform:none;letter-spacing:0;font-size:13px}
+.step{display:flex;gap:14px;background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:18px 16px;margin-bottom:12px;animation:lvIn .3s var(--ease)}
+.step .n{flex:none;width:34px;height:34px;border-radius:99px;background:var(--infbg);color:var(--blue);display:grid;place-items:center;font-weight:700;font-size:16px}
+.step .b{flex:1;min-width:0}
+.step h3{font-size:19px;font-weight:600;line-height:1.3}
+.step h3 .ms{font-size:.8em}
+.step p{font-size:15px;color:var(--mut);margin-top:8px}
+.mock{margin-top:14px;background:var(--fill);border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;pointer-events:none;user-select:none}
+.mk{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:12px 18px;font-weight:600;font-size:16px;background:var(--card);color:var(--blue);min-height:48px}
+.mk.pri{background:var(--blue);color:light-dark(#fff,#04111f);width:100%;font-size:17px;min-height:56px}
+.mk.ok{background:var(--okbg);color:var(--ok)}
+.mk.g{background:#fff;color:#1f1f1f;border:1px solid #dadce0;border-radius:99px;font-weight:500}
+.mk.g svg{width:18px;height:18px}
+.mk.wa{background:#25d366;color:#fff}
+.lk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.lk span{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--card);border-radius:14px;padding:10px 4px;color:var(--blue);font-size:13px;font-weight:600}
+.lk svg{width:22px;height:22px}
+.tr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+.tr div{text-align:center;font-size:12px;font-weight:600;color:var(--mut)}
+.tr div i{display:block;height:6px;border-radius:99px;background:var(--card);margin-bottom:5px}
+.tr div.on{color:var(--ink)}.tr div.on i{background:var(--blue)}
+.parts{display:flex;gap:6px;width:100%;overflow:hidden}
+.parts span{flex:1;text-align:center;font-size:12px;font-weight:600;padding:8px 2px;border-radius:10px;background:var(--card);color:var(--mut)}
+.parts span.on{background:var(--navy);color:#fff}
+.ph{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.ph div{aspect-ratio:4/3;border-radius:12px;background:var(--card);border:1.5px dashed var(--line);display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--mut);text-align:center;line-height:1.2}
+.sig{width:100%;height:84px;border-radius:12px;background:var(--card);display:grid;place-items:center}
+.sig svg{width:70%;height:60px;color:var(--ink)}
+.tip{display:flex;gap:12px;background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:10px;font-size:15px}
+.tip b{display:block;font-size:16px}
+.tip .ic{flex:none;width:30px;height:30px;border-radius:99px;display:grid;place-items:center;background:var(--ambbg);color:var(--amb);font-weight:700}
+.tries{display:grid;gap:10px;margin-top:22px}
+.tries a,.tries button{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:16px;font-weight:600;font-size:17px;text-decoration:none;background:var(--card);color:var(--blue);box-shadow:var(--shadow);width:100%}
+.tries .pri{background:var(--blue);color:light-dark(#fff,#04111f)}
+.foot{text-align:center;color:var(--mut);font-size:14px;margin-top:24px}
+#toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(29,29,31,.9);color:#fff;padding:12px 20px;border-radius:99px;font-size:15px;display:none;z-index:40;max-width:90vw;text-align:center}
+@keyframes lvIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><img id="logo" alt="Levchill"><a class="back" id="back" href="dashboard.html">Dashboard</a></div>
+  <h1>How to use Levchill<span class="ms">Cara guna Levchill, langkah demi langkah</span></h1>
+</header>
+<main>
+  <div class="who" role="group" aria-label="Who is this guide for">
+    <button id="wTech" aria-pressed="true">Technician / vendor<span class="ms">Juruteknik / vendor</span></button>
+    <button id="wAdmin" aria-pressed="false">Admin<span class="ms">Pentadbir</span></button>
+  </div>
+
+  <section id="gTech">
+    <div class="stage">Before your first job<span class="ms">Sebelum kerja pertama</span></div>
+
+    <div class="step"><div class="n">1</div><div class="b">
+      <h3>Open the link from Levchill admin<span class="ms">Buka link yang admin Levchill hantar</span></h3>
+      <p>Add it to your Home Screen so it opens like an app.<br>iPhone: tap Share, then Add to Home Screen.<br>Android: tap ⋮, then Add to Home screen.</p>
+    </div></div>
+
+    <div class="step"><div class="n">2</div><div class="b">
+      <h3>Tap Sign in with Google<span class="ms">Tekan Sign in with Google, pilih Gmail anda</span></h3>
+      <div class="mock"><span class="mk g"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.8 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</span></div>
+      <p>Use the same Gmail every time.</p>
+    </div></div>
+
+    <div class="step"><div class="n">3</div><div class="b">
+      <h3>First time only: wait for approval<span class="ms">Kali pertama sahaja: tunggu admin luluskan</span></h3>
+      <p>You will see Waiting for approval. Once the admin approves you, tap Sign in again.</p>
+    </div></div>
+
+    <div class="stage">On the job day<span class="ms">Hari kerja</span></div>
+
+    <div class="step"><div class="n">4</div><div class="b">
+      <h3>Your jobs are on Home<span class="ms">Kerja anda ada di Home</span></h3>
+      <div class="mock"><div class="lk"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Map</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/></svg>Waze</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Call</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.5l1-1.3 1.8.8-.4 1.5c-3.6.3-7.2-3.3-6.9-6.9l1.5-.4.8 1.8z"/></svg>WhatsApp</span></div></div>
+      <p>Map or Waze to get there. Call or WhatsApp to reach the customer.</p>
+    </div></div>
+
+    <div class="step"><div class="n">5</div><div class="b">
+      <h3>Leaving? Tap I'm on my way<span class="ms">Nak bertolak? Tekan I'm on my way</span></h3>
+      <div class="mock"><div class="tr"><div><i></i>On the way</div><div><i></i>On site</div><div><i></i>Done</div></div><span class="mk pri">I'm on my way</span></div>
+    </div></div>
+
+    <div class="step"><div class="n">6</div><div class="b">
+      <h3>At the site? Tap I've arrived<span class="ms">Dah sampai? Tekan I've arrived</span></h3>
+      <div class="mock"><div class="tr"><div class="on"><i></i>On the way</div><div><i></i>On site</div><div><i></i>Done</div></div><span class="mk pri">I've arrived</span></div>
+    </div></div>
+
+    <div class="stage">Service report<span class="ms">Laporan servis</span></div>
+
+    <div class="step"><div class="n">7</div><div class="b">
+      <h3>Tap Fill in service report<span class="ms">Tekan Fill in service report</span></h3>
+      <div class="mock"><span class="mk" style="width:100%">Fill in service report</span></div>
+      <p>The customer name and address are already filled in.</p>
+    </div></div>
+
+    <div class="step"><div class="n">8</div><div class="b">
+      <h3>Go through 5 parts, tap Next<span class="ms">Isi 5 bahagian, tekan Next</span></h3>
+      <div class="mock"><div class="parts"><span class="on">Job</span><span>Unit</span><span>Findings</span><span>Signatures</span><span>Submit</span></div></div>
+      <p>Tap choices instead of typing. Your work saves by itself.</p>
+    </div></div>
+
+    <div class="step"><div class="n">9</div><div class="b">
+      <h3>Tick each step, take Before and After photos<span class="ms">Tanda setiap langkah, ambil gambar Sebelum dan Selepas</span></h3>
+      <div class="mock"><div class="ph"><div>Before<br>Sebelum</div><div>After<br>Selepas</div></div></div>
+    </div></div>
+
+    <div class="step"><div class="n">10</div><div class="b">
+      <h3>You sign first, then the customer<span class="ms">Anda tandatangan dulu, kemudian pelanggan</span></h3>
+      <div class="mock"><div class="sig"><svg viewBox="0 0 200 60" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 42c14-26 22-30 26-18s-6 22 2 16 14-30 22-24-4 26 6 20 12-18 20-14 4 14 14 10 16-14 26-12 18 8 30 4 20-8 30-10"/></svg></div></div>
+    </div></div>
+
+    <div class="step"><div class="n">11</div><div class="b">
+      <h3>Tap Submit report, share the PDF<span class="ms">Tekan Submit report, kongsi PDF ke WhatsApp Levchill</span></h3>
+      <div class="mock"><span class="mk pri">Submit report</span><span class="mk wa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.5l1-1.3 1.8.8-.4 1.5c-3.6.3-7.2-3.3-6.9-6.9l1.5-.4.8 1.8z"/></svg>Share to WhatsApp Levchill</span></div>
+      <p>The PDF is made for you. Pick WhatsApp, then Levchill.</p>
+    </div></div>
+
+    <div class="step"><div class="n">12</div><div class="b">
+      <h3>Back on the dashboard, tap Job done<span class="ms">Kembali ke dashboard, tekan Job done</span></h3>
+      <div class="mock"><div class="tr"><div class="on"><i></i>On the way</div><div class="on"><i></i>On site</div><div><i></i>Done</div></div><span class="mk pri">Job done</span></div>
+    </div></div>
+
+    <div class="stage">Good to know<span class="ms">Perlu tahu</span></div>
+    <div class="tip"><span class="ic">!</span><div><b>No signal?<span class="ms">Tiada line?</span></b>The report saves on your phone. Finish it, then share the PDF when you have signal.</div></div>
+    <div class="tip"><span class="ic">!</span><div><b>Submit before you change phones<span class="ms">Hantar laporan sebelum tukar telefon</span></b>Reports stay on this phone until you submit them.</div></div>
+    <div class="tip"><span class="ic">!</span><div><b>Pressed the wrong button?<span class="ms">Tersalah tekan?</span></b>WhatsApp Levchill admin and tell them.</div></div>
+
+    <div class="tries">
+      <a class="pri" href="dashboard.html?contoh=subkon">Try the sample dashboard</a>
+      <a href="index.html">Open the report form</a>
+    </div>
+  </section>
+
+  <section id="gAdmin" hidden>
+    <div class="stage">Every day<span class="ms">Setiap hari</span></div>
+
+    <div class="step"><div class="n">1</div><div class="b">
+      <h3>Sign in with your Levchill Gmail<span class="ms">Log masuk dengan Gmail Levchill</span></h3>
+      <p>Admin Gmails are listed in FM Master, Config tab, dash_admin_emails.</p>
+    </div></div>
+
+    <div class="step"><div class="n">2</div><div class="b">
+      <h3>Start with Next to do<span class="ms">Mula dengan Next to do</span></h3>
+      <div class="mock" style="justify-content:flex-start;text-align:left"><div style="width:100%"><b style="font-size:17px">Next to do</b><div style="font-size:14px;color:var(--mut);margin-top:4px">The 3 things that need you now, most urgent first.</div></div></div>
+      <p>Late jobs come first, then today's jobs, then bookings, leads and invoices.</p>
+    </div></div>
+
+    <div class="step"><div class="n">3</div><div class="b">
+      <h3>Tap a colour on a chart to see the list<span class="ms">Tekan warna pada carta untuk lihat senarai</span></h3>
+      <div class="mock"><div style="width:100%;display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden"><i style="flex:2;background:light-dark(#d93a2f,#ff6961)"></i><i style="flex:3;background:light-dark(#c77700,#ffb340)"></i><i style="flex:6;background:light-dark(#2e9e4b,#30d158)"></i><i style="flex:1;background:var(--card)"></i></div></div>
+      <p>Jobs this week and Aircond units. Red means late or overdue.</p>
+    </div></div>
+
+    <div class="stage">New vendor<span class="ms">Vendor baru</span></div>
+
+    <div class="step"><div class="n">4</div><div class="b">
+      <h3>Send them this guide and the dashboard link<span class="ms">Hantar panduan ini dan link dashboard</span></h3>
+      <div class="mock" style="pointer-events:auto"><button class="mk" id="bShare" style="width:100%">Share this guide</button></div>
+    </div></div>
+
+    <div class="step"><div class="n">5</div><div class="b">
+      <h3>Approve them once<span class="ms">Luluskan sekali sahaja</span></h3>
+      <div class="mock" style="flex-direction:column;align-items:stretch"><div class="parts"><span class="on">Next to do</span><span class="on">Review</span><span class="on">Pick vendor</span><span class="on">Approve</span></div></div>
+      <p>After they sign in with Google, their name shows in Next to do. Tap Review, pick their company, then Approve.</p>
+    </div></div>
+
+    <div class="stage">Jobs and units<span class="ms">Kerja dan unit</span></div>
+
+    <div class="step"><div class="n">6</div><div class="b">
+      <h3>Add jobs in FM Master<span class="ms">Tambah kerja dalam FM Master</span></h3>
+      <p>Jobs tab, one row per job, with the vendor's ID (for example SUB-0002). It shows on that vendor's dashboard straight away.</p>
+    </div></div>
+
+    <div class="step"><div class="n">7</div><div class="b">
+      <h3>Units tab: search or Add unit<span class="ms">Tab Units: cari atau tambah unit</span></h3>
+      <div class="mock"><span class="mk pri">Add unit</span></div>
+      <p>Each aircond unit gets its own service date, so you see what is due.</p>
+    </div></div>
+
+    <div class="stage">Good to know<span class="ms">Perlu tahu</span></div>
+    <div class="tip"><span class="ic">!</span><div><b>Remove a vendor<span class="ms">Buang akses vendor</span></b>Clear their email in FM Master, Subcons tab, dashboard_email.</div></div>
+    <div class="tip"><span class="ic">!</span><div><b>Google not working?<span class="ms">Google tak jalan?</span></b>Tap Use a PIN instead on the sign-in screen.</div></div>
+
+    <div class="tries"><a class="pri" href="dashboard.html">Open the dashboard</a></div>
+  </section>
+
+  <p class="foot">Levchill FM · <a href="privacy.html">Privacy</a></p>
+</main>
+<div id="toast"></div>
+<script src="logos.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+try{ $("#logo").src = LV_LOGO_W; }catch(e){}
+function show(w){
+  const a = w==="admin";
+  $("#gTech").hidden=a; $("#gAdmin").hidden=!a;
+  $("#wTech").setAttribute("aria-pressed", String(!a)); $("#wAdmin").setAttribute("aria-pressed", String(a));
+  history.replaceState(null,"", a?"#admin":"#tech");
+}
+$("#wTech").onclick=()=>show("tech"); $("#wAdmin").onclick=()=>show("admin");
+show(location.hash==="#admin" ? "admin" : "tech");
+const from = new URLSearchParams(location.search).get("from");
+if(from==="form"){ $("#back").href="index.html"; $("#back").textContent="Report form"; }
+function toast(t){ const el=$("#toast"); el.textContent=t; el.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display="none",2600); }
+$("#bShare").onclick=async()=>{
+  const base = location.href.split(/[?#]/)[0].replace(/help\.html$/,"");
+  const text = "Levchill: how to use the app\n"+base+"help.html\n\nDashboard: "+base+"dashboard.html";
+  try{ if(navigator.share){ await navigator.share({title:"Levchill", text}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(text); toast("Copied. Paste it in WhatsApp."); }catch(e){ toast(base+"help.html"); }
+};
+</script>
+</body>
+</html>

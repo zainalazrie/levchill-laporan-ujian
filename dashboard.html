@@ -145,6 +145,14 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 #dlg .bb{display:flex;gap:10px}#dlg .bb button{flex:1}
 #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(29,29,31,.9);color:#fff;padding:12px 20px;border-radius:99px;font-size:15px;display:none;z-index:40;max-width:90vw;text-align:center;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .spin{text-align:center;color:var(--mut);padding:40px 0}
+/* faster open (v9.9): saved copy shows at once, skeleton while loading */
+.upd{font-size:12px;font-weight:600;background:rgba(255,255,255,.14);color:#fff;padding:6px 11px;border-radius:99px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.upd i{width:7px;height:7px;border-radius:99px;background:#5fb3ee;animation:lvPulse 1s ease-in-out infinite}
+.sk{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:18px;margin-bottom:12px}
+.sk b{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--fill) 0%,var(--line) 50%,var(--fill) 100%);background-size:200% 100%;animation:lvShim 1.2s linear infinite;margin:10px 0}
+.lmsg{text-align:center;color:var(--mut);font-size:15px;margin:4px 0 16px}
+@keyframes lvShim{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes lvPulse{0%,100%{opacity:.35}50%{opacity:1}}
 /* induction (v9.8) */
 #intro{position:fixed;inset:0;z-index:25;background:var(--bg);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));animation:lvIn .3s var(--ease)}
 #intro .ib{display:flex;justify-content:space-between;align-items:center;min-height:44px}
@@ -186,7 +194,7 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 </head>
 <body>
 <header class="hd">
-  <div class="top"><div><img id="logo" alt="Levchill"><div class="kick" id="kick">DASHBOARD</div></div><div class="icons" id="icons" hidden><a class="hlp" id="bHelp" href="help.html" aria-label="How to use">?</a><button id="bRefresh" aria-label="Refresh">Refresh</button><button id="bOut">Sign out</button></div></div>
+  <div class="top"><div><img id="logo" alt="Levchill"><div class="kick" id="kick">DASHBOARD</div></div><span class="upd" id="upd" hidden><i></i>Updating</span><div class="icons" id="icons" hidden><a class="hlp" id="bHelp" href="help.html" aria-label="How to use">?</a><button id="bRefresh" aria-label="Refresh">Refresh</button><button id="bOut">Sign out</button></div></div>
   <h1 id="hTitle">Levchill Dashboard</h1><div class="sub" id="hSub"></div>
 </header>
 <main id="app"></main>
@@ -249,6 +257,12 @@ async function api(action, extra){
   if(!j.ok) throw j;
   return j;
 }
+const CACHE_KEY="lv-dash-cache";
+function saveCache(j){ if(demo) return; try{ const c=Object.assign({},j); delete c.session; localStorage.setItem(CACHE_KEY, JSON.stringify({t:Date.now(), d:c})); }catch(e){} }
+function readCache(){ try{ const c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null"); if(c && c.d && c.d.role && Date.now()-c.t < 7*864e5) return c.d; }catch(e){} return null; }
+function clearCache(){ try{ localStorage.removeItem(CACHE_KEY); }catch(e){} }
+function loadingView(msg){ $("#app").innerHTML=`<div class="sec" aria-busy="true"><p class="lmsg" id="lmsg">${esc(msg)}</p>${[0,1,2].map(()=>`<div class="sk"><b style="width:55%"></b><b style="width:85%"></b><b style="width:40%"></b></div>`).join("")}</div>`; }
+function loadingSteps(first){ loadingView(first); const t=setTimeout(()=>{ const m=$("#lmsg"); if(m) m.textContent="Getting your jobs from FM Master…"; },2500); return ()=>clearTimeout(t); }
 function errText(e){ if(e && e.error==="pin") return "Wrong PIN. Please try again."; if(e && e.error==="google") return "Google sign-in did not work. Please try again."; if(e && e.error==="session") return "Please sign in again."; if(e && e.error==="locked") return "Too many wrong tries. Try again in 10 minutes."; if(e && e.error && e.error!=="action") return "Could not complete: "+e.error; return "No connection. Check your internet and try again."; }
 
 /* ---------------- login ---------------- */
@@ -282,9 +296,9 @@ function gRender(){
     .catch(()=>{ el.innerHTML=""; showLogin("Google sign-in could not load. Check your internet, or use a PIN.", true); });
 }
 async function onGoogle(resp){
-  $("#app").innerHTML='<div class="spin">Signing you in…</div>';
-  try{ sess=""; const j=await api("google",{credential:resp.credential}); sess=j.session||""; try{ localStorage.setItem("lv-dash-sess", sess); localStorage.removeItem("lv-dash-pin"); }catch(e){} pin=""; openPapan(j); }
-  catch(e){ if(e && e.error==="pending") showPending(e.email); else showLogin(errText(e)); }
+  const stop=loadingSteps("Checking your Google account…");
+  try{ sess=""; const j=await api("google",{credential:resp.credential}); stop(); sess=j.session||""; try{ localStorage.setItem("lv-dash-sess", sess); localStorage.removeItem("lv-dash-pin"); }catch(e){} pin=""; openPapan(j); }
+  catch(e){ stop(); if(e && e.error==="pending") showPending(e.email); else showLogin(errText(e)); }
 }
 function showPending(email){
   $("#app").innerHTML = `<div class="login sec"><div class="card">
@@ -305,7 +319,7 @@ async function login(){
 }
 function startDemo(r){ demo=r; DEMO = makeDemo(); openPapan(Object.assign({role:r}, r==="boss"?DEMO.boss:DEMO.subkon)); }
 function openPapan(j){
-  data=j; role=j.role; tab="home";
+  data=j; role=j.role; tab="home"; saveCache(j);
   $("#icons").hidden=false; $("#bHelp").href = role==="boss" ? "help.html#admin" : "help.html";
   render();
   if(role==="subkon" && !demo && !introDone()) showIntro("See my jobs");
@@ -313,11 +327,12 @@ function openPapan(j){
 }
 async function refresh(quiet){
   if(busy) return; busy=true;
-  try{ const j=await api("load"); data=j; render(); if(!quiet) toast("Updated "+(j.generated||"")); }
-  catch(e){ if(e && (e.error==="pin"||e.error==="session")){ busy=false; logout(errText(e)); return; } if(!quiet) toast(errText(e)); }
-  busy=false;
+  $("#upd").hidden=false;
+  try{ const j=await api("load"); data=j; role=j.role; saveCache(j); render(); if(!quiet) toast("Updated "+(j.generated||"")); }
+  catch(e){ if(e && (e.error==="pin"||e.error==="session")){ busy=false; logout(errText(e)); return; } if(!quiet) toast(errText(e)); else if(e && !e.error) toast("No connection. Showing the last saved copy."); }
+  busy=false; $("#upd").hidden=true;
 }
-function logout(msg){ pin=""; sess=""; demo=""; try{ localStorage.removeItem("lv-dash-pin"); localStorage.removeItem("lv-dash-sess"); }catch(e){} try{ if(window.google&&google.accounts) google.accounts.id.disableAutoSelect(); }catch(e){} showLogin(msg||""); }
+function logout(msg){ pin=""; sess=""; demo=""; clearCache(); $("#upd").hidden=true; try{ localStorage.removeItem("lv-dash-pin"); localStorage.removeItem("lv-dash-sess"); }catch(e){} try{ if(window.google&&google.accounts) google.accounts.id.disableAutoSelect(); }catch(e){} showLogin(msg||""); }
 $("#bRefresh").onclick=()=>refresh(false);
 $("#bOut").onclick=async()=>{ if(demo || await ask("Sign out of the dashboard? You will need to sign in again.","Sign out")) logout(); };
 
@@ -635,7 +650,9 @@ const qs=new URLSearchParams(location.search);
 if(qs.get("contoh")==="subkon") startDemo("subkon");
 else {
   let saved="", ss=""; try{ saved=localStorage.getItem("lv-dash-pin")||""; ss=localStorage.getItem("lv-dash-sess")||""; }catch(e){}
-  if((ss||saved) && URL_API){ if(ss) sess=ss; else pin=saved; $("#app").innerHTML='<div class="spin">Opening dashboard…</div>'; api("load").then(openPapan).catch(e=>{ const gone=e&&(e.error==="pin"||e.error==="session"); if(gone){ try{ localStorage.removeItem("lv-dash-pin"); localStorage.removeItem("lv-dash-sess"); }catch(x){} } pin=""; sess=""; showLogin(e&&e.error==="pin"?"Your PIN has changed. Enter the new PIN.":errText(e), e&&e.error==="pin"); }); }
+  if((ss||saved) && URL_API){ if(ss) sess=ss; else pin=saved; const cached=readCache();
+    if(cached){ openPapan(cached); refresh(true); }
+    else { const stop=loadingSteps("Opening your dashboard…"); api("load").then(j=>{ stop(); openPapan(j); }).catch(e=>{ stop(); throw e; }).catch(e=>{ const gone=e&&(e.error==="pin"||e.error==="session"); if(gone){ try{ localStorage.removeItem("lv-dash-pin"); localStorage.removeItem("lv-dash-sess"); }catch(x){} } pin=""; sess=""; showLogin(e&&e.error==="pin"?"Your PIN has changed. Enter the new PIN.":errText(e), e&&e.error==="pin"); }); } }
   else { showLogin(); if(!introDone() || qs.get("intro")==="1") showIntro("Sign in"); }
 }
 }

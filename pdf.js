@@ -36,7 +36,7 @@
   };
   var CONDS = ["Baik", "Berhabuk sedikit", "Kotor", "Sangat kotor", "Rosak / perlu baiki", "Bersih, berfungsi baik"];
   var NAVY = [13, 27, 51], BLUE = [27, 111, 181], CYAN = [59, 184, 232], LIGHT = [234, 244, 251], GREY = [107, 114, 128], INK = [34, 43, 58];
-  var CONTACT = "WhatsApp +60 11-5420 4295  |  IG @lev.chill  |  FB Levchill  |  Sentul Perdana, KL";
+  var CONTACT = "WhatsApp +60 14-735 3372  |  IG @lev.chill  |  FB Levchill  |  Sentul Perdana, KL";
 
   function s(v) { return v == null ? "" : String(v); }
   /* bilingual helpers: English first, Malay underneath (v8) */
@@ -83,7 +83,7 @@
       doc.setFont("helvetica", "normal"); doc.setFontSize(8.5);
       doc.text(s(r.date), W - M, 19, { align: "right" });
       doc.setTextColor(200, 216, 235); doc.setFontSize(7.5);
-      doc.text("WhatsApp +60 11-5420 4295", W - M, 27, { align: "right" });
+      doc.text("WhatsApp +60 14-735 3372", W - M, 27, { align: "right" });
       doc.text("IG @lev.chill  ·  FB Levchill", W - M, 31.5, { align: "right" });
       y = 46;
     }

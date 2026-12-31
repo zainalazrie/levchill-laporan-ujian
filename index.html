@@ -813,7 +813,13 @@ function handleParams(){
     newForJob(job, q);
   }
 }
-function newForJob(job, q){
+/* v9.16: a draft started straight in the form (not from a job) can be joined to the job, so the admin sees it */
+async function newForJob(job, q){
+  const loose=Object.values(reports).filter(r=>r && !r.job && !isSent(r) && Date.now()-(r.updatedAt||0)<3*864e5).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0];
+  if(loose && await ask("Anda sudah mula laporan "+(loose.no||"")+(loose.client?" ("+loose.client+")":"")+" tanpa kerja. Guna laporan itu untuk kerja ini supaya admin boleh lihat?","Guna laporan itu","Laporan baru")){
+    loose.job=job; ["client","premises","contact","phone","tech"].forEach(k=>{ const v=(q.get(k)||"").trim(); if(v && !String(loose[k]||"").trim()) loose[k]=v; });
+    openReport(loose,false); await persist(); clearTimeout(syncT); syncServer(loose); toast("Laporan disambung kepada kerja ini. Admin boleh lihat draf anda.",4500); return;
+  }
   {
     sec=0; const r=newReport(); r.job=job;
     ["client","premises","contact","phone","tech"].forEach(k=>{ const v=(q.get(k)||"").trim(); if(v) r[k]=v; });

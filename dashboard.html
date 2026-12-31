@@ -205,6 +205,42 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 #intro .ph2{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 #intro .ph2 div{aspect-ratio:16/9;border-radius:12px;background:var(--fill);display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--mut)}
 #intro .big{font-size:44px;line-height:1}
+/* v9.16 calendar */
+.calc{padding:14px 12px 12px}
+.cbar{display:flex;align-items:center;gap:6px;padding:0 4px 10px}
+.cbar h2{flex:1;font-size:20px;font-weight:700}
+.cbar button{min-height:40px;min-width:40px;padding:0 12px;font-size:15px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.cal .wd{text-align:center;font-size:12px;font-weight:600;color:var(--mut);padding:4px 0 6px}
+.cal .d{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:4px 0 6px;border-radius:12px;background:none;font-weight:500;min-width:0}
+.cal .d.out{opacity:.35}
+.cal .d .n{font-size:15px;width:30px;height:30px;border-radius:99px;display:grid;place-items:center}
+.cal .d.td .n{background:var(--blue);color:light-dark(#fff,#04111f);font-weight:700}
+.cal .d[aria-pressed=true]{background:var(--fill)}
+.cal .dots{display:flex;gap:3px;justify-content:center;align-items:center;min-height:8px}
+.cal .dots i{width:7px;height:7px;border-radius:99px;background:var(--vc)}
+.cal .dots i.no{background:none;box-shadow:inset 0 0 0 1.5px var(--vc)}
+.cal .dots small{font-size:10px;color:var(--mut);line-height:1}
+.v0{--vc:#3d9fe0}.v1{--vc:#2fa97a}.v2{--vc:#8b6fd6}.v3{--vc:#d9639c}.v4{--vc:#2aa9b5}.vx{--vc:#d98a12}
+.vkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);padding:10px 6px 2px}
+.vkey span{display:flex;align-items:center;gap:6px}.vkey i{width:9px;height:9px;border-radius:99px;background:var(--vc)}
+.cday{margin-top:10px;border-top:.5px solid var(--line)}
+.cday .dh{display:flex;justify-content:space-between;align-items:baseline;padding:12px 6px 4px;font-weight:600}
+.cday .dh small{color:var(--mut);font-weight:500;font-size:13px}
+.cday .row{padding:11px 6px;border-left:4px solid var(--vc);border-top:.5px solid var(--line);margin-top:0}
+.cday .row .when{width:58px}
+.cday .row .pg{font-size:13px;color:var(--blue);margin-top:2px}
+.cday .nd{width:100%;margin-top:10px;min-height:48px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 16px}
+.wk button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;min-height:66px;background:var(--card);box-shadow:var(--shadow);border-radius:14px;font-weight:600;font-size:17px}
+.wk button small{font-weight:500;font-size:12px;color:var(--mut)}
+.wk button span{font-size:11px;font-weight:600;line-height:1.2;min-height:13px;color:var(--blue)}
+.wk button.td small{color:var(--blue)}
+.wk button[aria-pressed=true]{background:var(--blue);color:light-dark(#fff,#04111f)}
+.wk button[aria-pressed=true] small,.wk button[aria-pressed=true] span{color:inherit}
+.demo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.demo span{flex:1 1 200px}.demo button{min-height:40px;padding:6px 14px;font-size:14px;background:var(--card);color:var(--ink)}
+.samp{display:flex;gap:10px;margin-top:8px}.samp button{flex:1;min-height:48px;font-size:15px;background:var(--card);box-shadow:var(--shadow);color:var(--blue)}
+.jrp{display:block;font-size:13px;color:var(--blue);margin-top:2px}
 #intro .hs{width:100%;display:flex;flex-direction:column;gap:8px;text-align:left}
 #intro .hs div{display:flex;align-items:center;gap:12px;background:var(--fill);border-radius:14px;padding:10px 12px;font-size:15px;font-weight:600}
 #intro .hs b{flex:none;width:28px;height:28px;border-radius:99px;background:var(--blue);color:light-dark(#fff,#04111f);display:grid;place-items:center;font-size:14px}
@@ -256,7 +292,7 @@ const ICON = {
   doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>'
 };
 
-let pin = "", sess = "", demo = "", data = null, role = "", tab = "home", unitFilter = "all", unitQuery = "", busy = false, pollT = null;
+let pin = "", sess = "", demo = "", data = null, role = "", tab = "home", unitFilter = "all", unitQuery = "", busy = false, pollT = null, calM = "", calSel = "", wkSel = "";
 $("#logo").src = LV_LOGO_W;
 
 function toast(t, ms){ const e=$("#toast"); e.textContent=t; e.style.display="block"; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display="none", ms||2600); }
@@ -307,12 +343,9 @@ function showLogin(msg, usePin){
     ${msg?`<p style="color:var(--bad);margin-top:12px">${esc(msg)}</p>`:""}
   </div>
   ${GID&&URL_API?`<button class="ghost linkb" id="bSwap">${google?"Use a PIN instead":"Sign in with Google instead"}</button>`:""}
-  <p style="margin:18px 4px 0">${URL_API?"New vendor? See how it works first:":"Not connected to FM Master yet. See a sample first:"}</p>
-  <div class="demoBtns"><button id="dSub">Vendor sample</button></div>
   <a class="linkb" href="help.html" style="text-decoration:none">How to use Levchill</a></div>`;
   if(google) gRender(); else { $("#bIn").onclick=login; $("#pin").onkeydown=e=>{ if(e.key==="Enter") login(); }; }
   const sw=$("#bSwap"); if(sw) sw.onclick=()=>showLogin("", google);
-  $("#dSub").onclick=()=>startDemo("subkon");
 }
 /* Sign in with Google (Google Identity Services). The page only passes Google's signed token to FM Master, which checks it. */
 let gReady=null;
@@ -361,21 +394,25 @@ async function refresh(quiet, fresh){
 }
 function logout(msg){ pin=""; sess=""; demo=""; clearCache(); $("#upd").hidden=true; try{ localStorage.removeItem("lv-dash-pin"); localStorage.removeItem("lv-dash-sess"); }catch(e){} try{ if(window.google&&google.accounts) google.accounts.id.disableAutoSelect(); }catch(e){} showLogin(msg||""); }
 $("#bRefresh").onclick=()=>refresh(false, true);
-$("#bOut").onclick=async()=>{ if(demo || await ask("Sign out of the dashboard? You will need to sign in again.","Sign out")) logout(); };
+$("#bOut").onclick=async()=>{ if(demo){ exitDemo(); return; } if(await ask("Sign out of the dashboard? You will need to sign in again.","Sign out")) logout(); };
+/* samples open only from the admin dashboard (v9.16); closing one goes back to the admin's own dashboard */
+function exitDemo(){ location.href=location.pathname; }
 
 /* ---------------- render ---------------- */
 function render(){
-  const demoNote = demo ? `<div class="demo">Sample only. Names and addresses here are made up. Buttons work, but nothing is saved.</div>` : "";
+  const demoNote = demo ? `<div class="demo"><span>${demo==="boss"?"Admin":"Vendor"} sample. Names and addresses are made up, and nothing is saved.</span><button id="bExitDemo">Close sample</button></div>` : "";
   if(role==="boss"){
     $("#kick").textContent="ADMIN DASHBOARD"; $("#hTitle").textContent=greet(); $("#hSub").textContent=longToday();
     renderTabs();
     $("#app").innerHTML = tab==="units" ? demoNote + bossUnits() : bossHome(demoNote);
     bindBoss();
+    const xd=$("#bExitDemo"); if(xd) xd.onclick=exitDemo;
   } else {
     $("#kick").textContent="VENDOR DASHBOARD"; $("#hTitle").textContent="Hi, "+(data.name||""); $("#hSub").textContent=(data.company?data.company+" · ":"")+longToday();
     $("#tabs").hidden=true;
     $("#app").innerHTML = demoNote + subkonHome();
     bindSubkon();
+    const xd=$("#bExitDemo"); if(xd) xd.onclick=exitDemo;
   }
 }
 function renderTabs(){
@@ -390,11 +427,11 @@ function bossHome(note){
   const overdue=d.due.filter(u=>u.days<0).length;
   const unInvTotal=d.uninvoiced.reduce((s,j)=>s+(Number(String(j.amount||"").replace(/[^\d.]/g,""))||0),0);
   const newLeads=d.leads.bookings.length+d.leads.fresh.length;
-  let h = nextCard(d, today) + `<button class="pri fab" id="bJob" style="margin-top:12px">+ New job</button>` + (note||"") + jobsChart(d) + unitsChart(d) + `<div class="grp" style="padding:6px 4px 10px">Details</div>`;
+  let h = nextCard(d, today) + `<button class="pri fab" id="bJob" style="margin-top:12px">+ New job</button>` + (note||"") + bossCal(d) + jobsChart(d) + unitsChart(d) + `<div class="grp" style="padding:6px 4px 10px">Details</div>`;
   // jobs
   const grp={lewat:[],hari:[],depan:[],lepas:[]};
   d.jobs.forEach(j=>{ const n=dayDiff(j.date); if(n!==null && n<0 && !DONE.includes(j.status)) grp.lewat.push(j); else if(n===0 || n===null) grp.hari.push(j); else if(n>0) grp.depan.push(j); else grp.lepas.push(j); });
-  const jobRow=j=>`<div class="row"><div class="when"><b>${esc(j.slot||"")}</b>${esc(dayDiff(j.date)===0?"":shortDate(j.date))}</div><div class="main"><div class="t">${esc(j.location||j.customer||j.job_id)}</div><div class="s">${esc([j.job_type, j.subcon||j.technician].filter(Boolean).join(" · "))}</div></div>${pill(j.status)}</div>`;
+  const jobRow=j=>{ const lv=liveOf(j.job_id); return `<div class="row${lv?" lv":""}"${lv?` data-live="${esc(j.job_id)}" role="button" tabindex="0"`:""}><div class="when"><b>${esc(j.slot||"")}</b>${esc(dayDiff(j.date)===0?"":shortDate(j.date))}</div><div class="main"><div class="t">${esc(j.location||j.customer||j.job_id)}</div><div class="s">${esc([j.job_type, j.subcon||j.technician].filter(Boolean).join(" · "))}</div>${lv?`<span class="jrp">${esc(liveLine(lv))}</span>`:""}</div>${pill(j.status)}</div>`; };
   let jh="";
   if(grp.lewat.length) jh+=`<div class="grp">Overdue</div>`+grp.lewat.map(jobRow).join("");
   jh+=`<div class="grp">Today</div>`+(grp.hari.length?grp.hari.map(jobRow).join(""):`<div class="empty">No jobs today.</div>`);
@@ -417,6 +454,7 @@ function bossHome(note){
   h += `<details class="more" id="sLive"${(d.live||[]).some(x=>x.state!=="Submitted")?" open":""}><summary>Reports in progress<small>${(d.live||[]).filter(x=>x.state!=="Submitted").length} open</small></summary><div class="card">${liveRows(d.live||[])}</div></details>`;
   // reports
   h += `<details class="more" id="sRep"><summary>Service reports<small>${d.reports.length} latest</small></summary><div class="card">${d.reports.length?d.reports.map(r=>`<div class="row"><div class="when"><b>${esc(shortDate(r.date))}</b></div><div class="main"><div class="t">${esc(r.customer||r.job_id||r.report_id)}</div><div class="s">${esc([r.unit, r.technician].filter(Boolean).join(" · "))}</div></div>${r.condition?`<span class="pill ${r.condition==="Good"?"ok":r.condition==="Critical"?"bad":"on"}">${esc(r.condition==="Needs Attention"?"Needs attention":r.condition)}</span>`:""}</div>`).join(""):`<div class="empty">No reports in FM Master yet.</div>`}</div></details>`;
+  if(!demo) h += `<section class="sec"><div class="grp" style="padding:6px 4px 4px">Samples, only on your admin dashboard</div><div class="samp"><button data-demo="subkon">Vendor sample</button><button data-demo="boss">Admin sample</button></div></section>`;
   return h;
 }
 /* reports from the form (v9.13): drafts, return visits, submitted */
@@ -453,6 +491,35 @@ function liveView(j, jobId){
   if(role==="subkon" && j.state!=="Submitted") h+=`<button class="pri big" id="rvCont" style="width:100%;margin-top:10px">Continue this report</button>`;
   return h+`</div>`;
 }
+/* v9.16: how far a vendor's report has got, for any job */
+function liveOf(id){ return ((data&&data.live)||[]).find(x=>x.job_id===id && x.state!=="Submitted") || null; }
+function liveLine(x){ return x.state==="Return visit" ? "Report "+(x.pct||0)+"%, return visit" : "Report "+(x.pct||0)+"% filled in, saved "+liveTime(x.updated); }
+/* v9.16: month calendar of jobs, coloured by vendor. Uses the light calendar list from FM Master when it has one. */
+const isoOf=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+function t24(t){ const m=/(\d{1,2})[:.](\d{2})\s*(am|pm)?/i.exec(t||""); if(!m) return 9999; let h=+m[1]; if(m[3]) h=h%12+(/pm/i.test(m[3])?12:0); return h*60+ +m[2]; }
+function calJobs(d){ const seen={}, out=[]; (d.jobs||[]).concat(d.cal||[]).forEach(j=>{ if(j&&j.date&&!seen[j.job_id]){ seen[j.job_id]=1; out.push(j); } }); return out; }
+function vClass(j){ const l=data.vendors||[]; if(!j.subcon && !j.subcon_id) return "vx"; const i=l.findIndex(v=>v.id===j.subcon_id||v.name===j.subcon); return "v"+(i<0?4:i%5); }
+const dayJobs=(l,iso)=>l.filter(j=>(j.date||"").slice(0,10)===iso).sort((a,b)=>t24(a.slot)-t24(b.slot));
+function bossCal(d){
+  if(!calM){ calSel=isoToday(); calM=calSel.slice(0,7); }
+  const list=calJobs(d), [y,m]=calM.split("-").map(Number), first=new Date(y,m-1,1,12), lead=(first.getDay()+6)%7, days=new Date(y,m,0).getDate(), cells=Math.ceil((lead+days)/7)*7;
+  let g=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<span class="wd">${x}</span>`).join("");
+  for(let i=0;i<cells;i++){ const dt=new Date(y,m-1,1-lead+i,12), iso=isoOf(dt), js=dayJobs(list,iso);
+    g+=`<button class="d${dt.getMonth()!==m-1?" out":""}${iso===isoToday()?" td":""}" data-day="${iso}" aria-pressed="${iso===calSel}" aria-label="${esc(fullDate(iso))}, ${js.length} ${js.length===1?"job":"jobs"}"><span class="n">${dt.getDate()}</span><span class="dots">${js.slice(0,3).map(j=>`<i class="${vClass(j)}${j.subcon||j.subcon_id?"":" no"}"></i>`).join("")}${js.length>3?`<small>+${js.length-3}</small>`:""}</span></button>`; }
+  const sel=dayJobs(list,calSel), vend=(d.vendors||[]).filter(v=>list.some(j=>j.subcon_id===v.id||j.subcon===v.name));
+  const rows=sel.map(j=>{ const lv=liveOf(j.job_id), late=dayDiff(j.date)<0&&!DONE.includes(j.status); return `<div class="row ${vClass(j)}${lv?" lv":""}"${lv?` data-live="${esc(j.job_id)}" role="button" tabindex="0"`:""}><div class="when"><b>${esc(j.slot||"")}</b></div><div class="main"><div class="t">${esc(j.location||j.customer||j.job_id)}</div><div class="s">${esc([j.job_type, j.subcon||"No vendor yet"].filter(Boolean).join(" · "))}</div>${lv?`<div class="pg">${esc(liveLine(lv))}</div>`:""}</div>${late?`<span class="pill bad">Overdue</span>`:pill(j.status)}</div>`; }).join("");
+  return `<section class="sec" id="sCal"><div class="card calc"><div class="cbar"><h2>${esc(BULAN[m-1]+" "+y)}</h2><button data-mv="-1" aria-label="Previous month">‹</button><button data-mv="0">Today</button><button data-mv="1" aria-label="Next month">›</button></div>
+    <div class="cal">${g}</div>${d.cal||demo?"":`<p class="vkey" style="padding-top:8px">For now the calendar shows jobs from yesterday to 7 days ahead.</p>`}${vend.length||list.some(j=>!j.subcon&&!j.subcon_id)?`<div class="vkey">${vend.map(v=>`<span class="${vClass({subcon_id:v.id,subcon:v.name})}"><i></i>${esc(v.name)}</span>`).join("")}${list.some(j=>!j.subcon&&!j.subcon_id)?`<span class="vx"><i></i>No vendor yet</span>`:""}</div>`:""}
+    <div class="cday"><div class="dh">${esc(dayDiff(calSel)===0?"Today":fullDate(calSel))}<small>${sel.length} ${sel.length===1?"job":"jobs"}</small></div>${rows||`<div class="empty" style="padding:8px 6px">No jobs on this day.</div>`}${dayDiff(calSel)>=0?`<button class="nd" data-newday="${esc(calSel)}">+ New job on this day</button>`:""}</div></div></section>`;
+}
+function bindCal(){
+  document.querySelectorAll("#sCal [data-day]").forEach(b=>b.onclick=()=>{ calSel=b.dataset.day; calM=calSel.slice(0,7); redrawCal(); });
+  document.querySelectorAll("#sCal [data-mv]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.mv; if(!n){ calSel=isoToday(); calM=calSel.slice(0,7); } else { const [y,m]=calM.split("-").map(Number), dt=new Date(y,m-1+n,1,12); calM=isoOf(dt).slice(0,7); calSel=calM===isoToday().slice(0,7)?isoToday():isoOf(dt); } redrawCal(); });
+  document.querySelectorAll("#sCal [data-newday]").forEach(b=>b.onclick=()=>openJob(b.dataset.newday));
+  document.querySelectorAll("#sCal [data-live]").forEach(b=>{ b.onclick=()=>openLive(b.dataset.live); b.onkeydown=e=>{ if(e.key==="Enter") openLive(b.dataset.live); }; });
+}
+/* only the calendar is redrawn when a day or month is picked, so the rest of the page stays put */
+function redrawCal(){ const c=$("#sCal"); if(!c) return; c.outerHTML=bossCal(data); bindCal(); }
 /* next to do: what needs the admin now, most urgent first */
 function nextCard(d, today){
   const it=[]; (d.access||[]).forEach(a=>it.push({lv:"amb",k:0,t:esc(a.name||a.email)+" wants to sign in",s:esc(a.email)+" · approve as a vendor",b:"Review",acc:1}));
@@ -466,7 +533,7 @@ function nextCard(d, today){
   if(d.leads.action_today) it.push({lv:"amb",t:"Follow up "+plural(d.leads.action_today,"lead")+" today",s:"From your leads list",b:"See leads",go:"sLeads"});
   (d.live||[]).filter(x=>x.state==="Return visit").forEach(x=>{ const j=d.jobs.find(y=>y.job_id===x.job_id)||{}; it.push({lv:"amb",k:1,t:"Return visit: "+esc(j.location||x.client||x.job_id),s:esc([x.reason, x.next_visit?"next visit "+shortDate(x.next_visit):"next visit date not set", x.technician].filter(Boolean).join(" · ")),b:"See report",rep:x.job_id}); });
   const open=today.filter(j=>!DONE.includes(j.status));
-  open.forEach(j=>{ const st=ST[j.status||""]||[j.status||"Not started"]; it.push({lv:"go",k:1,t:"Today "+esc(j.slot||"")+": "+esc(j.location||j.customer||j.job_id),s:esc([j.subcon||j.technician, st[0]].filter(Boolean).join(" · ")),b:"See job",go:"sJobs"}); });
+  open.forEach(j=>{ const st=ST[j.status||""]||[j.status||"Not started"], lv=liveOf(j.job_id); it.push({lv:"go",k:1,t:"Today "+esc(j.slot||"")+": "+esc(j.location||j.customer||j.job_id),s:esc([j.subcon||j.technician, st[0], lv?liveLine(lv):""].filter(Boolean).join(" · ")),b:lv?"See report":"See job",go:"sJobs",rep:lv?j.job_id:""}); });
   if(d.uninvoiced.length){ const tot=d.uninvoiced.reduce((s,j)=>s+(Number(String(j.amount||"").replace(/[^\d.]/g,""))||0),0); it.push({lv:"amb",t:"Invoice "+plural(d.uninvoiced.length,"finished job"),s:(tot?rm(tot)+" waiting to be billed":"Amounts not filled in yet"),b:"See list",go:"sInv"}); }
   const soon=d.due.filter(u=>u.days>=0 && !u.reminded);
   if(soon.length) it.push({lv:"go",t:plural(soon.length,"unit")+" due for service in 30 days",s:"Remind customers early to book the slot",b:"See units",go:"sDue"});
@@ -535,7 +602,9 @@ function bindBoss(){
   const s=$("#uq"); if(s){ s.oninput=()=>{ unitQuery=s.value; $("#ulist").innerHTML=unitList(); bindUnitRows(); }; }
   document.querySelectorAll("[data-uf]").forEach(b=>b.onclick=()=>{ unitFilter=b.dataset.uf; render(); });
   const a=$("#bAdd"); if(a) a.onclick=openAdd;
-  const jb=$("#bJob"); if(jb) jb.onclick=openJob;
+  const jb=$("#bJob"); if(jb) jb.onclick=()=>openJob();
+  document.querySelectorAll("[data-demo]").forEach(b=>b.onclick=()=>{ startDemo(b.dataset.demo); window.scrollTo(0,0); });
+  bindCal();
   bindUnitRows();
 }
 function bindUnitRows(){ document.querySelectorAll("#ulist [data-wa]").forEach(b=>b.onclick=()=>remindWa(b.dataset.wa)); }
@@ -603,7 +672,8 @@ function closeSheet(){ $("#sheet").style.display="none"; }
 /* ---- new job (v9.12): admin picks a place, job type, date, time and vendor; one row goes to FM Master Jobs ---- */
 const JOB_TYPES=["Service","Inspection","Repair","Relocation","Installation"];
 function tomorrowIso(){ const t=new Date(); t.setDate(t.getDate()+1); return t.getFullYear()+"-"+pad(t.getMonth()+1)+"-"+pad(t.getDate()); }
-function openJob(){
+function openJob(day){
+  day = typeof day==="string" && dayDiff(day)>=0 ? day : "";
   const locs=(data.locations||[]).slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")), vend=data.vendors||[];
   $("#sheetBox").innerHTML = `<div class="bh"><h2>New job</h2><button class="ghost" id="sx">Close</button></div>
     <div class="f"><label for="jLoc">Customer and place</label><select id="jLoc"><option value="">+ New customer…</option>${locs.map(l=>`<option value="${esc(l.id)}">${esc(l.name+(l.customer&&l.customer!==l.name?" · "+l.customer:""))}</option>`).join("")}</select>
@@ -613,7 +683,7 @@ function openJob(){
       <label for="jAd">Address</label><input id="jAd" autocomplete="off">
       <label>Premises type</label>${chipRow("prem", PREM, "")}</div></div>
     <div class="f"><label>Job type</label>${chipRow("jt", JOB_TYPES, "Service")}
-      <label for="jDate">Date</label><input id="jDate" type="date" value="${tomorrowIso()}" min="${isoToday()}">
+      <label for="jDate">Date</label><input id="jDate" type="date" value="${day||tomorrowIso()}" min="${isoToday()}">
       <label for="jTime">Time</label><input id="jTime" type="time" value="10:00" step="900"></div>
     <div class="f"><label for="jVen">Vendor</label><select id="jVen"><option value="">Not assigned yet</option>${vend.map(v=>`<option value="${esc(v.id)}"${vend.length===1?" selected":""}>${esc(v.name)}</option>`).join("")}</select>
       <label for="jNote">Notes for the vendor</label><input id="jNote" maxlength="500" autocomplete="off" placeholder="e.g. 2 units, bring ladder"></div>
@@ -660,10 +730,21 @@ async function saveUnit(){
 /* ---- subkon ---- */
 function localReports(){ try{ return Object.values(JSON.parse(localStorage.getItem("lv-reports")||"{}")); }catch(e){ return []; } }
 function reportLink(j){ const p=new URLSearchParams({from:"dashboard", job:j.job_id||"", client:j.customer||"", premises:[j.location,j.address].filter(Boolean).join(", "), contact:j.contact||"", phone:j.phone||"", tech:j.technician||""}); if(/relocat|pindah/i.test(j.job_type||"")) p.set("mode","pindah"); return "index.html?"+p.toString(); }
+/* v9.16: a simple week strip for vendors, today first. Tap a day to see its jobs. */
+function weekStrip(d){
+  const t=pd(isoToday()); let h="";
+  for(let i=0;i<7;i++){ const dt=new Date(t); dt.setDate(dt.getDate()+i); const iso=isoOf(dt), n=d.jobs.filter(j=>(j.date||"").slice(0,10)===iso).length;
+    h+=`<button data-wk="${iso}" class="${i===0?"td":""}" aria-pressed="${(wkSel||isoToday())===iso}" aria-label="${esc(fullDate(iso))}, ${n} ${n===1?"job":"jobs"}"><small>${i===0?"Today":HARI[dt.getDay()].slice(0,3)}</small>${dt.getDate()}<span>${n?n+(n===1?" job":" jobs"):""}</span></button>`; }
+  return `<div class="wk" role="group" aria-label="This week">${h}</div>`;
+}
 function subkonHome(){
   const d=data, todays=d.jobs.filter(j=>{ const n=dayDiff(j.date); return n===null || n<=0; }), later=d.jobs.filter(j=>dayDiff(j.date)>0).sort((a,b)=>a.date<b.date?-1:1);
-  let h=`<section class="sec"><div class="sh"><h2>Today's jobs</h2><small>${todays.length} ${todays.length===1?"job":"jobs"}</small></div>`;
-  h += todays.length ? todays.map(jobCard).join("") : `<div class="card"><div class="empty">No jobs today. Take a rest.</div></div>`;
+  if(wkSel && dayDiff(wkSel)<=0) wkSel="";
+  let h=`<section class="sec">${weekStrip(d)}`;
+  if(wkSel){ const dj=d.jobs.filter(j=>(j.date||"").slice(0,10)===wkSel).sort((a,b)=>t24(a.slot)-t24(b.slot));
+    h+=`<div class="sh"><h2>${esc(fullDate(wkSel))}</h2><small>${dj.length} ${dj.length===1?"job":"jobs"}</small></div>`+(dj.length?dj.map(jobCard).join(""):`<div class="card"><div class="empty">No jobs on this day.</div></div>`); }
+  else { h+=`<div class="sh"><h2>Today's jobs</h2><small>${todays.length} ${todays.length===1?"job":"jobs"}</small></div>`;
+    h += todays.length ? todays.map(jobCard).join("") : `<div class="card"><div class="empty">No jobs today. Take a rest.</div></div>`; }
   h += `</section>`;
   if(later.length) h += `<section class="sec"><div class="sh"><h2>Coming up</h2></div><div class="card">${later.map(j=>`<div class="row"><div class="when"><b>${esc(shortDate(j.date))}</b>${esc(j.slot||"")}</div><div class="main"><div class="t">${esc(j.location||j.customer)}</div><div class="s">${esc([j.job_type, j.address].filter(Boolean).join(" · "))}</div></div>${j.status==="Return Visit"?pill(j.status):""}</div>`).join("")}</div></section>`;
   const loc=localReports().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,10);
@@ -696,12 +777,12 @@ function jobCard(j){
     ${j.notes?`<div class="units">Notes: ${esc(j.notes)}</div>`:""}
     ${rvTxt}
     <div class="track">${["On the way","On site","Done"].map((s,i)=>`<div class="${lvl>i?(done?"done on":"on"):""}"><i></i>${s}</div>`).join("")}</div>
-    ${done?`<div class="donebar">Job done. Thank you!</div>`:`<button class="pri next" data-st="${esc(nx)}" data-job="${esc(j.job_id)}">${esc(NEXT_LBL[nx])}</button>`}
+    ${done?`<div class="donebar">Job done. Thank you!</div>`:dayDiff(j.date)>0?`<div class="units">You can tap I'm on my way on the day.</div>`:`<button class="pri next" data-st="${esc(nx)}" data-job="${esc(j.job_id)}">${esc(NEXT_LBL[nx])}</button>`}
     <a class="rep" href="${esc(reportLink(j))}">${mine||lv&&lv.state!=="Submitted"?"Continue service report":lv?"Open service report":"Fill in service report"}</a>
   </div>`;
 }
 const LVT_EN={"Perlu tambah gas":"Gas top-up needed","Perlu alat ganti":"Spare part needed","Pelanggan tiada di premis":"Customer not on site","Masa tidak cukup":"Not enough time","Cuaca / akses":"Weather / access","Lain-lain":"Other"};
-function bindSubkon(){ document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>setStatus(b.dataset.job, b.dataset.st, b)); }
+function bindSubkon(){ document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>setStatus(b.dataset.job, b.dataset.st, b)); document.querySelectorAll("[data-wk]").forEach(b=>b.onclick=()=>{ wkSel=b.dataset.wk===isoToday()?"":b.dataset.wk; render(); }); }
 async function setStatus(id, st, b){
   if(st==="Siap" && !(await ask("Mark this job as done?","Yes, done"))) return;
   b.disabled=true; b.textContent="Saving…";
@@ -795,7 +876,8 @@ function showIntro(endLabel, onDone, slides){
 }
 /* ---------------- mula ---------------- */
 const qs=new URLSearchParams(location.search);
-if(qs.get("contoh")==="subkon") startDemo("subkon");
+const cRole=(()=>{ const c=readCache(); return c&&c.role; })(), cWant=qs.get("contoh");
+if((cWant==="subkon"||cWant==="boss") && cRole==="boss") startDemo(cWant);
 else {
   let saved="", ss=""; try{ saved=localStorage.getItem("lv-dash-pin")||""; ss=localStorage.getItem("lv-dash-sess")||""; }catch(e){}
   if((ss||saved) && URL_API){ if(ss) sess=ss; else pin=saved; const cached=readCache();

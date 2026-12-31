@@ -241,6 +241,13 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 .demo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.demo span{flex:1 1 200px}.demo button{min-height:40px;padding:6px 14px;font-size:14px;background:var(--card);color:var(--ink)}
 .samp{display:flex;gap:10px;margin-top:8px}.samp button{flex:1;min-height:48px;font-size:15px;background:var(--card);box-shadow:var(--shadow);color:var(--blue)}
 .jrp{display:block;font-size:13px;color:var(--blue);margin-top:2px}
+a.wa.big{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:16px;background:#1f9e53;color:#fff;font-weight:600;text-decoration:none;margin-top:12px;font-size:17px}
+.lft{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:12px;border-left:5px solid var(--amb)}
+.lft .t{font-weight:600;font-size:17px}.lft .s{font-size:14px;color:var(--mut);margin-top:2px}
+.lft ul{list-style:none;padding:0;margin:10px 0 0}.lft li{font-size:15px;padding:5px 0;border-top:.5px solid var(--line)}.lft li:first-child{border-top:0}
+.lft li small{display:block;color:var(--mut);font-size:13px}
+.lft .go{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:10px;border-radius:14px;background:var(--blue);color:light-dark(#fff,#04111f);font-weight:600;text-decoration:none}
+.lft .note{font-size:13px;color:var(--mut);margin-top:8px}
 #intro .hs{width:100%;display:flex;flex-direction:column;gap:8px;text-align:left}
 #intro .hs div{display:flex;align-items:center;gap:12px;background:var(--fill);border-radius:14px;padding:10px 12px;font-size:15px;font-weight:600}
 #intro .hs b{flex:none;width:28px;height:28px;border-radius:99px;background:var(--blue);color:light-dark(#fff,#04111f);display:grid;place-items:center;font-size:14px}
@@ -489,7 +496,19 @@ function liveView(j, jobId){
   if(j.state!=="Submitted" && (v.missing||[]).length) h+=`<h3>Still to fill in</h3><div class="kv">${esc(v.missing.join(" · "))}</div>`;
   h+=`<p class="note2">Photos and signatures stay on the vendor's phone and go into the PDF when the report is submitted.</p>`;
   if(role==="subkon" && j.state!=="Submitted") h+=`<button class="pri big" id="rvCont" style="width:100%;margin-top:10px">Continue this report</button>`;
+  if(role==="boss" && j.state!=="Submitted"){ const rm=remindLink(job, r, j); h+=`<a class="wa big" id="rvRem" href="${esc(rm.href)}" target="_blank" rel="noopener">Remind on WhatsApp</a>${rm.phone?"":`<p class="note2">No WhatsApp number for this vendor yet, so WhatsApp asks you to pick the chat. To skip this next time, add the number in FM Master, Subcons tab, phone_wa.</p>`}`; }
   return h+`</div>`;
+}
+/* v9.17: a ready WhatsApp reminder to the vendor: place, how far, what is left, and to carry on on the same phone */
+const DASH_URL="https://zainalazrie.github.io/levchill-laporan-ujian/dashboard.html";
+function vendorOf(job, r){ const l=data.vendors||[]; return l.find(v=>v.id===job.subcon_id) || l.find(v=>v.name&&(v.name===job.subcon||v.name===(r&&r.tech))) || null; }
+function remindLink(job, r, j){
+  const v=vendorOf(job, r)||{}, v0=r.view||{}, left=(v0.missing||[]).slice(0,8), place=job.location||r.client||job.job_id||"";
+  const msg="Salam. Ini peringatan dari Levchill untuk laporan servis "+place+(r.no?" ("+r.no+")":"")+".\n"+
+    "Laporan baru "+(r.pct||0)+"% siap"+(left.length?". Yang belum diisi:\n"+left.map(x=>"- "+x).join("\n"):".")+"\n\n"+
+    "Sila sambung dalam app Levchill guna telefon yang sama, sebab gambar dan tandatangan disimpan dalam telefon itu:\n"+DASH_URL+"\n\nTerima kasih.";
+  const ph=String(v.phone||"").replace(/\D/g,"");
+  return {phone:ph, href:(ph?"https://wa.me/"+ph:"https://wa.me/")+"?text="+encodeURIComponent(msg)};
 }
 /* v9.16: how far a vendor's report has got, for any job */
 function liveOf(id){ return ((data&&data.live)||[]).find(x=>x.job_id===id && x.state!=="Submitted") || null; }
@@ -531,6 +550,7 @@ function nextCard(d, today){
   const bk=d.leads.bookings;
   if(bk.length) it.push({lv:"amb",t:"Reply to "+plural(bk.length,"booking"),s:esc(bk[0].name||"")+(bk[0].service?" · "+esc(bk[0].service):""),b:bk[0].phone?"WhatsApp":"See bookings",wa:bk[0].phone||"",go:"sLeads"});
   if(d.leads.action_today) it.push({lv:"amb",t:"Follow up "+plural(d.leads.action_today,"lead")+" today",s:"From your leads list",b:"See leads",go:"sLeads"});
+  (d.live||[]).filter(x=>x.state==="Draft" && dayDiff((x.updated||"").slice(0,10))<=-2).forEach(x=>{ const j=d.jobs.find(y=>y.job_id===x.job_id)||{}; it.push({lv:"amb",k:1,t:"Report not finished: "+esc(j.location||x.client||x.job_id),s:esc([(x.pct||0)+"% done", "last saved "+liveTime(x.updated), x.technician].filter(Boolean).join(" · ")),b:"Remind",rep:x.job_id}); });
   (d.live||[]).filter(x=>x.state==="Return visit").forEach(x=>{ const j=d.jobs.find(y=>y.job_id===x.job_id)||{}; it.push({lv:"amb",k:1,t:"Return visit: "+esc(j.location||x.client||x.job_id),s:esc([x.reason, x.next_visit?"next visit "+shortDate(x.next_visit):"next visit date not set", x.technician].filter(Boolean).join(" · ")),b:"See report",rep:x.job_id}); });
   const open=today.filter(j=>!DONE.includes(j.status));
   open.forEach(j=>{ const st=ST[j.status||""]||[j.status||"Not started"], lv=liveOf(j.job_id); it.push({lv:"go",k:1,t:"Today "+esc(j.slot||"")+": "+esc(j.location||j.customer||j.job_id),s:esc([j.subcon||j.technician, st[0], lv?liveLine(lv):""].filter(Boolean).join(" · ")),b:lv?"See report":"See job",go:"sJobs",rep:lv?j.job_id:""}); });
@@ -730,6 +750,18 @@ async function saveUnit(){
 /* ---- subkon ---- */
 function localReports(){ try{ return Object.values(JSON.parse(localStorage.getItem("lv-reports")||"{}")); }catch(e){ return []; } }
 function reportLink(j){ const p=new URLSearchParams({from:"dashboard", job:j.job_id||"", client:j.customer||"", premises:[j.location,j.address].filter(Boolean).join(", "), contact:j.contact||"", phone:j.phone||"", tech:j.technician||""}); if(/relocat|pindah/i.test(j.job_type||"")) p.set("mode","pindah"); return "index.html?"+p.toString(); }
+/* v9.17: reports the vendor has not finished yet, with what is left, newest first */
+function leftCards(d){
+  const mine=localReports().filter(r=>r && r.status!=="dihantar" && (r.job || String(r.client||"").trim())).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const seen=new Set(mine.map(r=>r.job).filter(Boolean)), other=(d.live||[]).filter(x=>x.state!=="Submitted" && !seen.has(x.job_id));
+  const cards=mine.slice(0,3).map(r=>{ const j=(d.jobs||[]).find(y=>y.job_id===r.job)||{}, left=(r.left||[]).slice(0,5), more=(r.left||[]).length-left.length;
+      return `<div class="lft"><div class="t">Report not finished<span style="display:block;font-weight:400;font-size:14px;color:var(--mut)">Laporan belum siap</span></div><div class="s">${esc([j.location||r.client||"", r.no, r.pct!=null?r.pct+"% done":""].filter(Boolean).join(" · "))}</div>
+        ${left.length?`<ul>${left.map(x=>`<li>${esc(x.en||x.ms)}${x.ms&&x.ms!==x.en?`<small>${esc(x.ms)}</small>`:""}</li>`).join("")}${more>0?`<li><small>and ${more} more</small></li>`:""}</ul>`:""}
+        <a class="go" href="index.html?buka=${encodeURIComponent(r.id)}">Continue report</a></div>`; })
+    .concat(other.slice(0,Math.max(0,3-mine.length)).map(x=>{ const j=(d.jobs||[]).find(y=>y.job_id===x.job_id)||{};
+      return `<div class="lft"><div class="t">Report not finished<span style="display:block;font-weight:400;font-size:14px;color:var(--mut)">Laporan belum siap</span></div><div class="s">${esc([j.location||x.client||x.job_id, x.report_no, (x.pct||0)+"% done"].filter(Boolean).join(" · "))}</div><p class="note">Continue it on the phone you started it on, because the photos and signature are saved there.<span style="display:block">Sambung guna telefon yang sama, sebab gambar dan tandatangan disimpan di situ.</span></p></div>`; }));
+  return cards.length?`<section class="sec">${cards.join("")}</section>`:"";
+}
 /* v9.16: a simple week strip for vendors, today first. Tap a day to see its jobs. */
 function weekStrip(d){
   const t=pd(isoToday()); let h="";
@@ -740,7 +772,7 @@ function weekStrip(d){
 function subkonHome(){
   const d=data, todays=d.jobs.filter(j=>{ const n=dayDiff(j.date); return n===null || n<=0; }), later=d.jobs.filter(j=>dayDiff(j.date)>0).sort((a,b)=>a.date<b.date?-1:1);
   if(wkSel && dayDiff(wkSel)<=0) wkSel="";
-  let h=`<section class="sec">${weekStrip(d)}`;
+  let h=leftCards(d)+`<section class="sec">${weekStrip(d)}`;
   if(wkSel){ const dj=d.jobs.filter(j=>(j.date||"").slice(0,10)===wkSel).sort((a,b)=>t24(a.slot)-t24(b.slot));
     h+=`<div class="sh"><h2>${esc(fullDate(wkSel))}</h2><small>${dj.length} ${dj.length===1?"job":"jobs"}</small></div>`+(dj.length?dj.map(jobCard).join(""):`<div class="card"><div class="empty">No jobs on this day.</div></div>`); }
   else { h+=`<div class="sh"><h2>Today's jobs</h2><small>${todays.length} ${todays.length===1?"job":"jobs"}</small></div>`;

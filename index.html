@@ -343,6 +343,7 @@ async function persist(){
   if(saving){ again=true; return; }
   saving=true; setSync("Menyimpan…");
   cur.updatedAt=Date.now();
+  try{ const ck=checks(cur); cur.pct=ck.pct; cur.left=ck.m.slice(0,8).map(x=>({ms:x.t, en:(LVT.tr(x.t)||x.t)})); }catch(e){}
   const copy=JSON.parse(JSON.stringify(cur)), id=copy.id;
   try{
     let ok=false;

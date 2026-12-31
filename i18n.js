@@ -377,6 +377,8 @@
     "Disimpan. Boleh tutup dan sambung kemudian.": "Saved. You can close and carry on later.",
     "Disimpan di telefon ini. Boleh sambung kemudian.": "Saved on this phone. You can carry on later.",
     "Sambung dari tempat terakhir.": "Carrying on from where you stopped.",
+    "Tandatangan pelanggan dimasukkan semula. Tekan Padam jika pelanggan perlu tandatangan semula.": "The customer's signature is added back in. Tap Clear if the customer needs to sign again.",
+    "Tandatangan pelanggan dikekalkan.": "The customer's signature is kept.",
     "Laporan dipadam.": "Report deleted.",
     "Gagal padam. Cuba lagi.": "Couldn't delete. Try again.",
     "Mod pemeriksaan sahaja.": "Inspection only mode.",

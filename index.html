@@ -265,7 +265,7 @@ h2 .bi .ms{font-size:.62em;margin-top:2px}
 </div></div>
 <input type="file" id="file" accept="image/*" hidden>
 <script src="config.js?v=913"></script>
-<script src="i18n.js?v=913"></script>
+<script src="i18n.js?v=916"></script>
 <script src="logos.js?v=913"></script>
 <script src="pdf.js?v=913"></script>
 <script src="demo.js?v=913"></script>
@@ -541,7 +541,7 @@ function setPath(path, val){
 function refreshHint(ui,f){ const u=cur.units[ui]; const el=form.querySelector(`[data-hint="${ui}|${f}"]`); if(!el) return; const [h,c]=hint(f,u[f]||"",u); el.textContent=h; el.className="hint "+c; }
 function refreshUnitHead(ui){ const u=cur.units[ui], c=form.querySelector(`[data-cnt="${ui}"]`); if(c) c.textContent=unitCount(u)+"/"+SF(cur).length+" siap"; }
 const form=$("#vForm");
-form.addEventListener("input", e=>{ const t=e.target; if(!t.dataset.p || isSent(cur)) return; setPath(t.dataset.p, t.type==="checkbox"?t.checked:t.value);
+form.addEventListener("input", e=>{ const t=e.target; if(!t.dataset.p || isSent(cur)) return; setPath(t.dataset.p, t.type==="checkbox"?t.checked:t.value); if(t.dataset.p==="signName" && cur.signSmall && !demoMode) keepSign(cur);
   if(t.dataset.rng){ const ui=+t.closest(".unit").dataset.unit; refreshHint(ui,t.dataset.rng); }
   if(t.dataset.p==="tech"){ try{ localStorage.setItem("lv-tech", t.value); }catch(err){} }
   if(t.dataset.p==="client"){ const prev=Object.values(reports).filter(x=>x.id!==cur.id && x.client===t.value).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0]; if(prev){ ["premises","contact","phone"].forEach(f=>{ if(!cur[f] && prev[f]){ cur[f]=prev[f]; const el=$("#i_"+f); if(el) el.value=prev[f]; } }); if(!cur.units.some(u=>u.loc) && (prev.units||[]).length){ cur.units=prev.units.map(pu=>Object.assign(newUnit(),{loc:pu.loc,brand:pu.brand,brandX:pu.brandX||"",model:pu.model,hp:pu.hp,type:pu.type,refrig:pu.refrig})); $("#units").innerHTML=cur.units.map(unitHtml).join(""); toast("Senarai unit pelanggan ini diisi dari laporan lepas. Semak dahulu.", 4200); } } }
@@ -625,12 +625,24 @@ function initPad(id){
   const pos=e=>{ const b=c.getBoundingClientRect(); return [e.clientX-b.left, e.clientY-b.top]; };
   c.onpointerdown=e=>{ if(isSent(cur)) return; if(id==="sig" && !cur.techSignImg && !demoMode){ toast("Juruteknik tandatangan dahulu di bahagian 1."); return; } drawing=true; dirty=false; try{ c.setPointerCapture(e.pointerId); }catch(err){} const [x,y]=pos(e); ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+.1,y+.1); ctx.stroke(); dirty=true; };
   c.onpointermove=e=>{ if(!drawing) return; const [x,y]=pos(e); ctx.lineTo(x,y); ctx.stroke(); };
-  c.onpointerup=c.onpointercancel=()=>{ if(!drawing) return; drawing=false; if(dirty){ cur[m.img]={data:c.toDataURL("image/png")}; cur[m.at]=stamp(); $("#"+m.lab).textContent="Ditandatangani "+cur[m.at]; changed(); } };
+  c.onpointerup=c.onpointercancel=()=>{ if(!drawing) return; drawing=false; if(dirty){ cur[m.img]={data:c.toDataURL("image/png")}; cur[m.at]=stamp(); $("#"+m.lab).textContent="Ditandatangani "+cur[m.at]; if(id==="sig"){ cur.signSmall=smallSign(c); cur.signCleared=false; keepSign(cur); } changed(); } };
 }
-function clearSig(id){ const c=$("#"+id), m=SIG[id]; if(sigCtx[id]) sigCtx[id].clearRect(0,0,c.width,c.height); cur[m.img]=null; cur[m.at]=""; $("#"+m.lab).textContent="Belum ditandatangani"; changed(); }
+function clearSig(id){ const c=$("#"+id), m=SIG[id]; if(sigCtx[id]) sigCtx[id].clearRect(0,0,c.width,c.height); cur[m.img]=null; cur[m.at]=""; if(id==="sig"){ cur.signSmall=""; cur.signCleared=true; } $("#"+m.lab).textContent="Belum ditandatangani"; changed(); }
+/* v9.16: the customer signs once. A small copy is kept with the report and on this phone for the job,
+   and goes into any revised or new report for the same job. Clear it if the customer needs to sign again. */
+function smallSign(c){ try{ const k=Math.min(1, 480/c.width, 160/c.height), o=document.createElement("canvas"); o.width=Math.max(1,Math.round(c.width*k)); o.height=Math.max(1,Math.round(c.height*k)); o.getContext("2d").drawImage(c,0,0,o.width,o.height); const u=o.toDataURL("image/png"); return u.length<24000?u:""; }catch(e){ return ""; } }
+function signKey(r){ if(r.job) return "job:"+r.job; const k=[r.client,r.premises].map(x=>String(x||"").trim().toLowerCase()).join("|"); return k!=="|"?"c:"+k:""; }
+function signAll(){ try{ return JSON.parse(localStorage.getItem("lv-sign")||"{}"); }catch(e){ return {}; } }
+function keepSign(r){ const k=signKey(r); if(!k||!r.signSmall) return; const a=signAll(); a[k]={img:r.signSmall, name:String(r.signName||"").trim(), at:r.signedAt||stamp()}; const ks=Object.keys(a); if(ks.length>60) ks.sort((x,y)=>String(a[x].at).localeCompare(String(a[y].at))).slice(0,ks.length-60).forEach(x=>delete a[x]); try{ localStorage.setItem("lv-sign", JSON.stringify(a)); }catch(e){} }
+function reuseSign(r){
+  if(!r||r.signImg||r.signCleared||isSent(r)) return false;
+  if(r.signSmall){ r.signImg={data:r.signSmall}; return "same"; }
+  const s=signAll()[signKey(r)]; if(!s||!s.img) return false;
+  r.signImg={data:s.img}; r.signSmall=s.img; r.signedAt=s.at||""; if(!String(r.signName||"").trim()) r.signName=s.name||""; return "saved";
+}
 
 /* ---------- views ---------- */
-function openReport(r, demo){ cur=r; demoMode=!!demo; if(!cur.units||!cur.units.length) cur.units=[newUnit()]; if(!cur.status) cur.status=cur.signedAt&&cur.submittedAt?"dihantar":"draf"; sec=isSent(cur)?4:(+cur.sec||0); $("#vList").hidden=true; $("#vForm").hidden=false; $("#bar").hidden=false; renderForm(); window.scrollTo(0,0); setSync(demo?"Contoh":(db?"Disimpan":"Disimpan di telefon")); if(!demo && !isSent(cur) && cur.paused && cur.paused.day && cur.paused.day!==today()){ startVisit(false); return; }
+function openReport(r, demo){ cur=r; demoMode=!!demo; const rs=demo?false:reuseSign(cur); if(rs) setTimeout(()=>{ toast(rs==="saved"?"Tandatangan pelanggan dimasukkan semula. Tekan Padam jika pelanggan perlu tandatangan semula.":"Tandatangan pelanggan dikekalkan.",5000); if(rs==="saved") changed(); },400); if(!cur.units||!cur.units.length) cur.units=[newUnit()]; if(!cur.status) cur.status=cur.signedAt&&cur.submittedAt?"dihantar":"draf"; sec=isSent(cur)?4:(+cur.sec||0); $("#vList").hidden=true; $("#vForm").hidden=false; $("#bar").hidden=false; renderForm(); window.scrollTo(0,0); setSync(demo?"Contoh":(db?"Disimpan":"Disimpan di telefon")); if(!demo && !isSent(cur) && cur.paused && cur.paused.day && cur.paused.day!==today()){ startVisit(false); return; }
   if(!demo && !isSent(cur) && (cur.sec||0)>0) toast("Sambung dari tempat terakhir."); }
 function showList(skipSync){ if(cur && !demoMode && !isSent(cur)){ clearTimeout(saveT); persist(); if(cur.job && skipSync!==true){ clearTimeout(syncT); syncServer(cur); } } cur=null; demoMode=false; $("#vForm").hidden=true; $("#vForm").innerHTML=""; $("#bar").hidden=true; $("#vList").hidden=false; renderList(); setSync(db?"Tersambung":"Telefon ini"); window.scrollTo(0,0); }
 $("#bNew").onclick=()=>{ sec=0; const r=newReport(); openReport(r,false); persist(); };
@@ -704,7 +716,7 @@ function showPdfLink(u, name){ $("#dlgT").innerHTML='PDF ready. <a href="'+esc(u
 /* ---------- v9.13: send drafts to the Levchill system, continue another day ---------- */
 let syncT=null;
 function dashAuth(){ try{ const s=localStorage.getItem("lv-dash-sess"); if(s) return {session:s}; const p=localStorage.getItem("lv-dash-pin"); if(p) return {pin:p}; }catch(e){} return null; }
-async function lvApi(action, extra){ const a=dashAuth(); if(!API||!a) throw {error:"nosess"}; const res=await fetch(API,{method:"POST",body:JSON.stringify(Object.assign({action},a,extra||{}))}); const j=await res.json(); if(!j||!j.ok) throw (j||{}); return j; }
+async function lvApi(action, extra, keep){ const a=dashAuth(); if(!API||!a) throw {error:"nosess"}; const body=JSON.stringify(Object.assign({action},a,extra||{})); const res=await fetch(API,keep&&body.length<60000?{method:"POST",body,keepalive:true}:{method:"POST",body}); const j=await res.json(); if(!j||!j.ok) throw (j||{}); return j; }
 function unitPics(u){ return Object.values(u.steps||{}).reduce((a,s)=>a+((s&&s.photos)||[]).filter(Boolean).length,0)+(((u.insp||{}).photos)||[]).filter(Boolean).length; }
 function viewOf(r){
   const E=t=>{ t=t==null?"":String(t); return (t&&LVT.tr(t))||t; }, insp=r.mode==="periksa", SS=SF(r);
@@ -726,15 +738,18 @@ function compact(r){
   c.signImg=mark(c.signImg); c.techSignImg=mark(c.techSignImg); delete c.syncedAt;
   c.pct=checks(r).pct; c.photos=(r.units||[]).reduce((a,u)=>a+unitPics(u),0); c.view=viewOf(r);
   if(c.paused) c.paused.reasonEn=LVT.tr(c.paused.reason)||c.paused.reason;
+  if(!c.signSmall || JSON.stringify(c).length>43000) delete c.signSmall;
   return c;
 }
-async function syncServer(r){
+async function syncServer(r, keep){
   if(!r||!r.job||!API||!dashAuth()) return null;
   if(r===cur && demoMode) return null;
   const c=compact(r), at=r.updatedAt;
-  try{ const j=await lvApi("saveReport",{report:c}); r.syncedAt=Math.max(Date.now(), at||0); if(!db){ const all=localAll(); if(all[r.id] && all[r.id].updatedAt===at){ all[r.id].syncedAt=r.syncedAt; try{ localStorage.setItem("lv-reports", JSON.stringify(all)); }catch(e){} } } return j; }
+  try{ const j=await lvApi("saveReport",{report:c}, keep); r.syncedAt=Math.max(Date.now(), at||0); if(!db){ const all=localAll(); if(all[r.id] && all[r.id].updatedAt===at){ all[r.id].syncedAt=r.syncedAt; try{ localStorage.setItem("lv-reports", JSON.stringify(all)); }catch(e){} } } return j; }
   catch(e){ return null; }
 }
+/* v9.16: when the vendor leaves the app or locks the phone, the latest draft goes to the admin straight away */
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState!=="hidden" || !cur || demoMode || isSent(cur) || !cur.job || !API || !dashAuth()) return; if(($("#sync")||{}).textContent==="Belum disimpan"){ clearTimeout(saveT); persist(); } if(!cur.syncedAt || cur.syncedAt<(cur.updatedAt||0)){ clearTimeout(syncT); syncServer(cur, true); } });
 function queueSync(){ if(!cur||demoMode||!cur.job||!API||!dashAuth()) return; clearTimeout(syncT); const r=cur; syncT=setTimeout(()=>{ syncServer(r); }, 20000); }
 function syncPending(){ if(!API||!dashAuth()) return; Object.values(reports).filter(r=>r&&r.job&&(!r.syncedAt||r.syncedAt<(r.updatedAt||0))).slice(0,5).forEach(r=>syncServer(r)); }
 let pzReason="";
@@ -770,7 +785,7 @@ function startVisit(ask0){
 function adoptReport(rep){
   const r=JSON.parse(JSON.stringify(rep)), drop=p=>(p&&p.x)?null:p;
   (r.units||[]).forEach(u=>{ Object.values(u.steps||{}).forEach(st=>{ if(st&&st.photos) st.photos=st.photos.map(drop); }); if(u.insp&&u.insp.photos) u.insp.photos=u.insp.photos.map(drop); });
-  r.signImg=drop(r.signImg); r.techSignImg=drop(r.techSignImg); delete r.view; delete r.pct; delete r.photos; r.syncedAt=Date.now(); r.updatedAt=Date.now()-1;
+  r.signImg=drop(r.signImg); r.techSignImg=drop(r.techSignImg); if(!r.signImg && r.signSmall){ r.signImg={data:r.signSmall}; keepSign(r); } delete r.view; delete r.pct; delete r.photos; r.syncedAt=Date.now(); r.updatedAt=Date.now()-1;
   return r;
 }
 

@@ -83,7 +83,7 @@ main{max-width:680px;margin:-30px auto 0;padding:0 16px}
   <h1>How to use Levchill<span class="ms">Cara guna Levchill, langkah demi langkah</span></h1>
 </header>
 <main>
-  <div class="who" role="group" aria-label="Who is this guide for">
+  <div class="who" id="who" role="group" aria-label="Who is this guide for" hidden>
     <button id="wTech" aria-pressed="true">Technician / vendor<span class="ms">Juruteknik / vendor</span></button>
     <button id="wAdmin" aria-pressed="false">Admin<span class="ms">Pentadbir</span></button>
   </div>
@@ -240,17 +240,20 @@ main{max-width:680px;margin:-30px auto 0;padding:0 16px}
 const $=s=>document.querySelector(s);
 try{ $("#logo").src = LV_LOGO_W; }catch(e){}
 function show(w){
-  const a = w==="admin";
-  $("#gTech").hidden=a; $("#gAdmin").hidden=!a;
+  const a = w==="admin" && !!$("#gAdmin");
+  $("#gTech").hidden=a; if($("#gAdmin")) $("#gAdmin").hidden=!a;
   $("#wTech").setAttribute("aria-pressed", String(!a)); $("#wAdmin").setAttribute("aria-pressed", String(a));
   history.replaceState(null,"", a?"#admin":"#tech");
 }
-$("#wTech").onclick=()=>show("tech"); $("#wAdmin").onclick=()=>show("admin");
-show(location.hash==="#admin" ? "admin" : "tech");
+/* v9.16: the admin guide shows only for an admin signed in on this phone. Vendors see the vendor guide alone. */
+const isAdmin=(()=>{ try{ const c=JSON.parse(localStorage.getItem("lv-dash-cache")||"null"); return !!(c&&c.d&&c.d.role==="boss"); }catch(e){ return false; } })();
+if(isAdmin){ $("#who").hidden=false; $("#wTech").onclick=()=>show("tech"); $("#wAdmin").onclick=()=>show("admin"); }
+else $("#gAdmin").remove();
+show(isAdmin && location.hash==="#admin" ? "admin" : "tech");
 const from = new URLSearchParams(location.search).get("from");
 if(from==="form"){ $("#back").href="index.html"; $("#back").textContent="Report form"; }
 function toast(t){ const el=$("#toast"); el.textContent=t; el.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display="none",2600); }
-$("#bShare").onclick=async()=>{
+if($("#bShare")) $("#bShare").onclick=async()=>{
   const base = location.href.split(/[?#]/)[0].replace(/help\.html$/,"");
   const text = "Levchill: how to use the app\n"+base+"help.html\n\nDashboard: "+base+"dashboard.html";
   try{ if(navigator.share){ await navigator.share({title:"Levchill", text}); return; } }catch(e){ if(e && e.name==="AbortError") return; }

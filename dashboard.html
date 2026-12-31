@@ -205,6 +205,13 @@ details.more>.card{box-shadow:none;border-radius:0;border-top:.5px solid var(--l
 #intro .ph2{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 #intro .ph2 div{aspect-ratio:16/9;border-radius:12px;background:var(--fill);display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--mut)}
 #intro .big{font-size:44px;line-height:1}
+#intro .hs{width:100%;display:flex;flex-direction:column;gap:8px;text-align:left}
+#intro .hs div{display:flex;align-items:center;gap:12px;background:var(--fill);border-radius:14px;padding:10px 12px;font-size:15px;font-weight:600}
+#intro .hs b{flex:none;width:28px;height:28px;border-radius:99px;background:var(--blue);color:light-dark(#fff,#04111f);display:grid;place-items:center;font-size:14px}
+#intro .hs svg{width:22px;height:22px;flex:none;color:var(--blue)}
+#intro .hs small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+#intro .hsb{pointer-events:auto;margin-top:4px}
+#intro .art:has(.hsb){pointer-events:auto}
 @keyframes lvIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes lvPop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @keyframes lvUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
@@ -342,7 +349,7 @@ function openPapan(j){
   data=j; role=j.role; tab="home"; saveCache(j);
   $("#icons").hidden=false; $("#bHelp").href = role==="boss" ? "help.html#admin" : "help.html";
   render();
-  if(role==="subkon" && !demo && !introDone()) showIntro("See my jobs");
+  afterSignInTour();
   clearInterval(pollT); if(!demo) pollT=setInterval(()=>{ if(document.visibilityState==="visible" && !busy && !$("#sheet").style.display.includes("flex")) refresh(true); }, 120000);
 }
 async function refresh(quiet, fresh){
@@ -737,7 +744,28 @@ function demoApi(action, x){
 }
 
 /* ---------------- induction (v9.8): first time on this phone, a short tour before anything else ---------------- */
-const INTRO_KEY="lv-intro-done";
+const INTRO_KEY="lv-intro-done", A2HS_KEY="lv-a2hs-done";
+/* v9.15: Add to Home Screen step, shown after a vendor signs in, until Levchill opens from the Home Screen */
+let a2hsEvt=null; window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); a2hsEvt=e; });
+function isStandalone(){ try{ return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone===true; }catch(e){ return false; } }
+function devKind(){ const u=navigator.userAgent||""; if(/iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints>1)) return "ios"; if(/Android/i.test(u)) return "android"; return "other"; }
+const SHARE_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg>';
+const PLUS_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+const DOTS_IC='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+function a2hsSlide(){
+  const k=devKind();
+  const ios=`<div class="hs"><div><b>1</b>${SHARE_IC}<span>Open this page in Safari, tap Share<small>Buka dalam Safari, tekan Share</small></span></div><div><b>2</b>${PLUS_IC}<span>Tap Add to Home Screen<small>Scroll down if you don't see it / Tekan Add to Home Screen</small></span></div><div><b>3</b><span>Tap Add, then open Levchill from your Home Screen<small>Tekan Add, kemudian buka Levchill dari skrin utama</small></span></div></div>`;
+  const and=`<div class="hs"><div><b>1</b>${DOTS_IC}<span>In Chrome, tap the 3 dots at the top right<small>Dalam Chrome, tekan 3 titik di atas kanan</small></span></div><div><b>2</b>${PLUS_IC}<span>Tap Add to Home screen or Install app<small>Tekan Add to Home screen atau Install app</small></span></div><div><b>3</b><span>Tap Add, then open Levchill from your Home screen<small>Tekan Add, kemudian buka Levchill dari skrin utama</small></span></div></div>${a2hsEvt?`<button class="ix p hsb" id="iInstall">Add to Home screen now</button>`:""}`;
+  return {h:"Add Levchill to your Home Screen",m:"Letak Levchill di skrin utama",p:"Open Levchill from the icon and sign in once more. After that, just tap the icon, no link needed.",pm:"Buka Levchill dari ikon dan log masuk sekali lagi. Lepas tu tekan ikon sahaja, tak perlu cari link.",art:k==="android"?and:k==="ios"?ios:ios+and};
+}
+function a2hsDone(){ try{ return localStorage.getItem(A2HS_KEY)==="1"; }catch(e){ return true; } }
+function afterSignInTour(){
+  if(role!=="subkon" || demo) return;
+  const hs = !isStandalone() && !a2hsDone();
+  const mark=()=>{ if(hs){ try{ localStorage.setItem(A2HS_KEY,"1"); }catch(e){} } };
+  if(!introDone()) showIntro("See my jobs", mark, hs ? INTRO.concat([a2hsSlide()]) : INTRO);
+  else if(hs) showIntro("Done", mark, [a2hsSlide()]);
+}
 function introDone(){ try{ return localStorage.getItem(INTRO_KEY)==="1"; }catch(e){ return true; } }
 const INTRO=[
   {h:"Welcome to Levchill",m:"Selamat datang ke Levchill",p:"Your jobs, status and service reports, all in one place.",pm:"Kerja, status dan laporan servis anda di satu tempat.",art:`<div style="background:linear-gradient(180deg,#0d1b33,#13284a);border-radius:18px;padding:20px 26px"><img src="${window.LV_LOGO_W||""}" alt="" style="height:28px;display:block"></div>`},
@@ -748,20 +776,21 @@ const INTRO=[
   {h:"Submit and share the PDF",m:"Hantar dan kongsi PDF",p:"Tap Submit report, then share the PDF to WhatsApp Levchill.",pm:"Tekan Submit report, kemudian kongsi PDF ke WhatsApp Levchill.",art:`<span class="ix p">Submit report</span><span class="ix wa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.5l1-1.3 1.8.8-.4 1.5c-3.6.3-7.2-3.3-6.9-6.9l1.5-.4.8 1.8z"/></svg>Share to WhatsApp</span>`},
   {h:"Need help? Tap ?",m:"Perlukan bantuan? Tekan ?",p:"The ? button at the top opens the full guide any time.",pm:"Butang ? di atas buka panduan penuh bila-bila masa.",art:`<span class="big" style="width:64px;height:64px;border-radius:99px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:30px">?</span>`}
 ];
-function showIntro(endLabel, onDone){
-  const box=$("#intro"); let i=0, x0=null;
+function showIntro(endLabel, onDone, slides){
+  const S=slides||INTRO, box=$("#intro"); let i=0, x0=null;
   const finish=()=>{ try{ localStorage.setItem(INTRO_KEY,"1"); }catch(e){} box.hidden=true; box.innerHTML=""; document.body.style.overflow=""; if(onDone) onDone(); };
-  const draw=()=>{ const s=INTRO[i], last=i===INTRO.length-1;
-    box.innerHTML=`<div class="ib"><span class="stp">${i+1} of ${INTRO.length}</span>${last?"":`<button class="skip" id="iSkip">Skip</button>`}</div>
+  const draw=()=>{ const s=S[i], last=i===S.length-1;
+    box.innerHTML=`<div class="ib"><span class="stp">${i+1} of ${S.length}</span>${last?"":`<button class="skip" id="iSkip">Skip</button>`}</div>
       <div class="slide"><div class="art">${s.art}</div><h2>${esc(s.h)}<span class="ms">${esc(s.m)}</span></h2><p>${esc(s.p)}<span class="ms">${esc(s.pm)}</span></p></div>
-      <div class="dots">${INTRO.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div>
+      <div class="dots">${S.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div>
       <div class="nav">${i>0?`<button id="iBack">Back</button>`:""}<button class="pri" id="iNext">${last?esc(endLabel||"Get started"):"Next"}</button></div>`;
     $("#iNext").onclick=()=>{ if(last) finish(); else { i++; draw(); } };
     const bk=$("#iBack"); if(bk) bk.onclick=()=>{ i--; draw(); };
     const sk=$("#iSkip"); if(sk) sk.onclick=finish;
+    const ins=$("#iInstall"); if(ins) ins.onclick=async()=>{ try{ a2hsEvt.prompt(); const c=await a2hsEvt.userChoice; a2hsEvt=null; if(c&&c.outcome==="accepted"){ finish(); toast("Levchill is on your Home screen."); } }catch(e){} };
   };
   box.ontouchstart=e=>{ x0=e.touches[0].clientX; };
-  box.ontouchend=e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0; x0=null; if(dx<-50 && i<INTRO.length-1){ i++; draw(); } else if(dx>50 && i>0){ i--; draw(); } };
+  box.ontouchend=e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0; x0=null; if(dx<-50 && i<S.length-1){ i++; draw(); } else if(dx>50 && i>0){ i--; draw(); } };
   document.body.style.overflow="hidden"; box.hidden=false; draw();
 }
 /* ---------------- mula ---------------- */

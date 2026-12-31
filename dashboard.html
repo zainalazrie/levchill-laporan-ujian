@@ -461,6 +461,9 @@ function bossHome(note){
   h += `<details class="more" id="sLive"${(d.live||[]).some(x=>x.state!=="Submitted")?" open":""}><summary>Reports in progress<small>${(d.live||[]).filter(x=>x.state!=="Submitted").length} open</small></summary><div class="card">${liveRows(d.live||[])}</div></details>`;
   // reports
   h += `<details class="more" id="sRep"><summary>Service reports<small>${d.reports.length} latest</small></summary><div class="card">${d.reports.length?d.reports.map(r=>`<div class="row"><div class="when"><b>${esc(shortDate(r.date))}</b></div><div class="main"><div class="t">${esc(r.customer||r.job_id||r.report_id)}</div><div class="s">${esc([r.unit, r.technician].filter(Boolean).join(" · "))}</div></div>${r.condition?`<span class="pill ${r.condition==="Good"?"ok":r.condition==="Critical"?"bad":"on"}">${esc(r.condition==="Needs Attention"?"Needs attention":r.condition)}</span>`:""}</div>`).join(""):`<div class="empty">No reports in FM Master yet.</div>`}</div></details>`;
+  // vendors and customers: update name and WhatsApp number, for example from a shared contact (v9.18)
+  if(d.people){ const P=d.people, pr=(k,x)=>`<div class="row"><div class="main"><div class="t">${esc(x.name||x.contact||x.id)}</div><div class="s">${esc([x.name&&x.contact?x.contact:"", x.phone?"+"+x.phone:"No WhatsApp number"].filter(Boolean).join(" · "))}</div></div><div class="acts"><button data-person="${k}|${esc(x.id)}">Edit</button></div></div>`;
+    h += `<details class="more" id="sPeople"><summary>Vendors and customers<small>${P.vendors.length+P.customers.length}</small></summary><div class="card"><div class="grp">Vendors</div>${P.vendors.map(x=>pr("vendor",x)).join("")||`<div class="empty">No vendors yet.</div>`}<div class="grp">Customers</div>${P.customers.map(x=>pr("customer",x)).join("")||`<div class="empty">No customers yet.</div>`}</div></details>`; }
   if(!demo) h += `<section class="sec"><div class="grp" style="padding:6px 4px 4px">Samples, only on your admin dashboard</div><div class="samp"><button data-demo="subkon">Vendor sample</button><button data-demo="boss">Admin sample</button></div></section>`;
   return h;
 }
@@ -498,6 +501,42 @@ function liveView(j, jobId){
   if(role==="subkon" && j.state!=="Submitted") h+=`<button class="pri big" id="rvCont" style="width:100%;margin-top:10px">Continue this report</button>`;
   if(role==="boss" && j.state!=="Submitted"){ const rm=remindLink(job, r, j); h+=`<a class="wa big" id="rvRem" href="${esc(rm.href)}" target="_blank" rel="noopener">Remind on WhatsApp</a>${rm.phone?"":`<p class="note2">No WhatsApp number for this vendor yet, so WhatsApp asks you to pick the chat. To skip this next time, add the number in FM Master, Subcons tab, phone_wa.</p>`}`; }
   return h+`</div>`;
+}
+/* v9.18: edit a vendor or customer, and fill it from a shared contact (contact picker, .vcf file or pasted text) */
+function parseContact(t){
+  t=String(t||""); const o={name:"",contact:"",phone:""};
+  if(/BEGIN:VCARD/i.test(t)){
+    const line=k=>{ const m=new RegExp("^"+k+"(?:;[^:\\n]*)?:(.*)$","im").exec(t); return m?m[1].replace(/\\,/g,",").replace(/;+$/,"").trim():""; };
+    o.contact=line("FN"); o.name=line("X-WA-BIZ-NAME")||line("ORG").split(";")[0].trim();
+    const w=/waid=(\d+)/i.exec(t); o.phone=w?w[1]:line("TEL");
+  } else {
+    const m=/(\+?\d[\d\s().-]{7,}\d)/.exec(t); if(m) o.phone=m[1];
+    const nm=t.split(/\n/).map(x=>x.replace(/^(nama|name)\s*:\s*/i,"").trim()).find(x=>x && !/\d{6,}/.test(x.replace(/\D/g,"")) && !/^(no|phone|tel)\b/i.test(x)); if(nm) o.contact=nm.slice(0,80);
+  }
+  o.phone=String(o.phone||"").replace(/[^\d+]/g,""); if(o.contact===o.name) o.contact="";
+  return o;
+}
+function openPerson(kind, id){
+  const L=(data.people||{})[kind==="vendor"?"vendors":"customers"]||[], x=L.find(y=>y.id===id); if(!x) return;
+  const pick=("contacts" in navigator)&&navigator.contacts&&navigator.contacts.select;
+  $("#sheetBox").innerHTML=`<div class="bh"><h2>${kind==="vendor"?"Vendor":"Customer"}</h2><button class="ghost" id="sx">Close</button></div>
+    <div class="f"><label>Fill from a contact</label>
+      <div class="row2" style="display:flex;gap:8px;flex-wrap:wrap">${pick?`<button id="pPick" style="flex:1">Pick from Contacts</button>`:""}<button id="pFileB" style="flex:1">Use a contact file</button></div>
+      <input id="pFile" type="file" accept=".vcf,text/vcard,text/x-vcard" hidden>
+      <label for="pPaste">Or paste the contact or message here</label><textarea id="pPaste" rows="3" style="width:100%;border-radius:12px;border:1.5px solid transparent;background:var(--fill);padding:12px 14px;font:inherit;font-size:16px" placeholder="For example, a WhatsApp contact or Name and number"></textarea></div>
+    <div class="f"><label for="pN">${kind==="vendor"?"Vendor / company name":"Company or premises name"}</label><input id="pN" value="${esc(x.name)}" maxlength="80" autocomplete="off">
+      <label for="pC">${kind==="vendor"?"Person in charge":"Contact name"}</label><input id="pC" value="${esc(x.contact)}" maxlength="80" autocomplete="off">
+      <label for="pP">WhatsApp number</label><input id="pP" type="tel" inputmode="tel" value="${esc(x.phone?"+"+x.phone:"")}" autocomplete="off"></div>
+    <button class="pri" id="pSave" style="width:100%;min-height:54px">Save to FM Master</button>`;
+  $("#sheet").style.display="flex"; $("#sx").onclick=closeSheet; $("#sheet").onclick=e=>{ if(e.target.id==="sheet") closeSheet(); };
+  const fill=o=>{ if(o.name) $("#pN").value=o.name; if(o.contact) $("#pC").value=o.contact; if(o.phone) $("#pP").value=o.phone; if(o.name||o.contact||o.phone) toast("Filled from the contact. Check it, then tap Save."); else toast("No name or number found in that contact."); };
+  $("#pPaste").oninput=()=>{ const t=$("#pPaste").value; if(t.trim().length>6) fill(parseContact(t)); };
+  $("#pFileB").onclick=()=>$("#pFile").click();
+  $("#pFile").onchange=()=>{ const f=$("#pFile").files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>fill(parseContact(rd.result)); rd.readAsText(f); };
+  const pk=$("#pPick"); if(pk) pk.onclick=async()=>{ try{ const r=await navigator.contacts.select(["name","tel"],{multiple:false}); const c=r&&r[0]; if(c) fill({contact:(c.name||[])[0]||"", phone:String((c.tel||[])[0]||"").replace(/[^\d+]/g,""), name:""}); }catch(e){} };
+  $("#pSave").onclick=async()=>{ const b=$("#pSave"); b.disabled=true; b.textContent="Saving…";
+    try{ const r=await api("savePerson",{kind, person:{id, name:$("#pN").value.trim(), contact:$("#pC").value.trim(), phone:$("#pP").value.trim()}}); if(r.people) data.people=r.people; closeSheet(); toast(r.updated&&r.updated.length?"Saved in FM Master.":"Nothing changed."); await refresh(true,true); }
+    catch(e){ b.disabled=false; b.textContent="Save to FM Master"; toast(e&&e.error==="action"?"FM Master cannot save this yet.":errText(e),4000); } };
 }
 /* v9.17: a ready WhatsApp reminder to the vendor: place, how far, what is left, and to carry on on the same phone */
 const DASH_URL="https://zainalazrie.github.io/levchill-laporan-ujian/dashboard.html";
@@ -623,6 +662,7 @@ function bindBoss(){
   document.querySelectorAll("[data-uf]").forEach(b=>b.onclick=()=>{ unitFilter=b.dataset.uf; render(); });
   const a=$("#bAdd"); if(a) a.onclick=openAdd;
   const jb=$("#bJob"); if(jb) jb.onclick=()=>openJob();
+  document.querySelectorAll("[data-person]").forEach(b=>b.onclick=()=>{ const [k,id]=b.dataset.person.split("|"); openPerson(k,id); });
   document.querySelectorAll("[data-demo]").forEach(b=>b.onclick=()=>{ startDemo(b.dataset.demo); window.scrollTo(0,0); });
   bindCal();
   bindUnitRows();

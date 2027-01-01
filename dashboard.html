@@ -32,6 +32,8 @@ a{color:var(--blue)}
 .hd .kick{font-size:11px;letter-spacing:.08em;font-weight:500;opacity:.85;margin-top:4px}
 .hd .icons{display:flex;gap:6px}
 .hd .icons .hlp{display:grid;place-items:center;width:40px;height:40px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-weight:700;font-size:17px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.hd .icons .bell{padding:0;min-height:40px;position:relative}.hd .icons .bell svg{width:20px;height:20px}.hd .icons .bell i{position:absolute;top:7px;right:8px;width:9px;height:9px;border-radius:9px;background:#ff9f0a;box-shadow:0 0 0 2px #13284a}
+.pushc{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px;margin-bottom:12px;display:flex;gap:14px;align-items:flex-start}.pushc .ic{flex:none;width:44px;height:44px;border-radius:14px;background:var(--navy);color:#fff;display:grid;place-items:center}.pushc .ic svg{width:24px;height:24px}.pushc .t{font-weight:600;font-size:17px}.pushc .t small{display:block;font-weight:400;font-size:14px;color:var(--mut)}.pushc p{font-size:15px;color:var(--mut);margin:4px 0 10px}.pushc .b{display:flex;gap:8px;flex-wrap:wrap}.pushc .b button{min-height:46px;padding:10px 16px;font-size:16px}
 .hd .icons button{background:rgba(255,255,255,.14);color:#fff;min-height:40px;padding:8px 12px;font-size:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .hd h1{font-size:28px;margin-top:18px;font-weight:700}
 .hd .sub{opacity:.8;font-size:15px;margin-top:2px}
@@ -263,7 +265,7 @@ a.wa.big{display:flex;align-items:center;justify-content:center;min-height:54px;
 </head>
 <body>
 <header class="hd">
-  <div class="top"><div><img id="logo" alt="Levchill"><div class="kick" id="kick">DASHBOARD</div></div><span class="upd" id="upd" hidden><i></i>Updating</span><div class="icons" id="icons" hidden><a class="hlp" id="bHelp" href="help.html" aria-label="How to use">?</a><button id="bRefresh" aria-label="Refresh">Refresh</button><button id="bOut">Sign out</button></div></div>
+  <div class="top"><div><img id="logo" alt="Levchill"><div class="kick" id="kick">DASHBOARD</div></div><span class="upd" id="upd" hidden><i></i>Updating</span><div class="icons" id="icons" hidden><a class="hlp" id="bHelp" href="help.html" aria-label="How to use">?</a><button class="hlp bell" id="bBell" aria-label="Notifications" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><i id="bellDot" hidden></i></button><button id="bRefresh" aria-label="Refresh">Refresh</button><button id="bOut">Sign out</button></div></div>
   <h1 id="hTitle">Levchill Dashboard</h1><div class="sub" id="hSub"></div>
 </header>
 <main id="app"></main>
@@ -388,8 +390,9 @@ function startDemo(r){ demo=r; DEMO = makeDemo(); openPapan(Object.assign({role:
 function openPapan(j){
   data=j; role=j.role; tab="home"; saveCache(j);
   $("#icons").hidden=false; $("#bHelp").href = role==="boss" ? "help.html#admin" : "help.html";
-  render();
+  swReg(); render();
   afterSignInTour();
+  pushRefresh();
   clearInterval(pollT); if(!demo) pollT=setInterval(()=>{ if(document.visibilityState==="visible" && !busy && !$("#sheet").style.display.includes("flex")) refresh(true); }, 120000);
 }
 async function refresh(quiet, fresh){
@@ -421,6 +424,7 @@ function render(){
     bindSubkon();
     const xd=$("#bExitDemo"); if(xd) xd.onclick=exitDemo;
   }
+  bindPush();
 }
 function renderTabs(){
   const t=$("#tabs"); t.hidden=false;
@@ -434,7 +438,7 @@ function bossHome(note){
   const overdue=d.due.filter(u=>u.days<0).length;
   const unInvTotal=d.uninvoiced.reduce((s,j)=>s+(Number(String(j.amount||"").replace(/[^\d.]/g,""))||0),0);
   const newLeads=d.leads.bookings.length+d.leads.fresh.length;
-  let h = nextCard(d, today) + `<button class="pri fab" id="bJob" style="margin-top:12px">+ New job</button>` + (note||"") + bossCal(d) + jobsChart(d) + unitsChart(d) + `<div class="grp" style="padding:6px 4px 10px">Details</div>`;
+  let h = pushCard() + nextCard(d, today) + `<button class="pri fab" id="bJob" style="margin-top:12px">+ New job</button>` + (note||"") + bossCal(d) + jobsChart(d) + unitsChart(d) + `<div class="grp" style="padding:6px 4px 10px">Details</div>`;
   // jobs
   const grp={lewat:[],hari:[],depan:[],lepas:[]};
   d.jobs.forEach(j=>{ const n=dayDiff(j.date); if(n!==null && n<0 && !DONE.includes(j.status)) grp.lewat.push(j); else if(n===0 || n===null) grp.hari.push(j); else if(n>0) grp.depan.push(j); else grp.lepas.push(j); });
@@ -479,7 +483,8 @@ async function openLive(jobId){
   $("#sheetBox").innerHTML=`<div class="bh"><h2>Service report</h2><button class="ghost" id="sx">Close</button></div><div class="empty">Getting the report from FM Master…</div>`;
   $("#sheet").style.display="flex"; $("#sx").onclick=closeSheet; $("#sheet").onclick=e=>{ if(e.target.id==="sheet") closeSheet(); };
   try{ const j=await api("getReport",{job_id:jobId}); if($("#sheet").style.display!=="flex") return; $("#sheetBox").innerHTML=`<div class="bh"><h2>Service report</h2><button class="ghost" id="sx">Close</button></div>`+liveView(j, jobId); $("#sx").onclick=closeSheet;
-    const c=$("#rvCont"); if(c) c.onclick=()=>{ location.href=reportLink((data.jobs||[]).find(y=>y.job_id===jobId)||{job_id:jobId}); }; }
+    const c=$("#rvCont"); if(c) c.onclick=()=>{ location.href=reportLink((data.jobs||[]).find(y=>y.job_id===jobId)||{job_id:jobId}); };
+    const rp=$("#rvPush"); if(rp) rp.onclick=async()=>{ rp.disabled=true; rp.textContent="Sending…"; try{ const x=await api("remindPush",{job_id:jobId}); rp.textContent=x.sent?"Alert sent":"Vendor's phone did not get it"; toast(x.sent?"Alert sent to the vendor's phone.":"The vendor's phone did not take the alert. Use WhatsApp instead."); }catch(e){ rp.disabled=false; rp.textContent="Send alert to vendor's phone"; toast(errText(e)); } }; }
   catch(e){ $("#sheetBox").innerHTML=`<div class="bh"><h2>Service report</h2><button class="ghost" id="sx">Close</button></div><div class="empty">${esc(errText(e))}</div>`; $("#sx").onclick=closeSheet; }
 }
 function liveView(j, jobId){
@@ -499,7 +504,7 @@ function liveView(j, jobId){
   if(j.state!=="Submitted" && (v.missing||[]).length) h+=`<h3>Still to fill in</h3><div class="kv">${esc(v.missing.join(" · "))}</div>`;
   h+=`<p class="note2">Photos and signatures stay on the vendor's phone and go into the PDF when the report is submitted.</p>`;
   if(role==="subkon" && j.state!=="Submitted") h+=`<button class="pri big" id="rvCont" style="width:100%;margin-top:10px">Continue this report</button>`;
-  if(role==="boss" && j.state!=="Submitted"){ const rm=remindLink(job, r, j); h+=`<a class="wa big" id="rvRem" href="${esc(rm.href)}" target="_blank" rel="noopener">Remind on WhatsApp</a>${rm.phone?"":`<p class="note2">No WhatsApp number for this vendor yet, so WhatsApp asks you to pick the chat. To skip this next time, add the number in FM Master, Subcons tab, phone_wa.</p>`}`; }
+  if(role==="boss" && j.state!=="Submitted"){ const rm=remindLink(job, r, j); h+=`<a class="wa big" id="rvRem" href="${esc(rm.href)}" target="_blank" rel="noopener">Remind on WhatsApp</a>${(vendorOf(job, r)||{}).push?`<button class="big" id="rvPush" style="width:100%;margin-top:10px;min-height:54px;font-size:17px">Send alert to vendor's phone</button>`:""}${rm.phone?"":`<p class="note2">No WhatsApp number for this vendor yet, so WhatsApp asks you to pick the chat. To skip this next time, add the number in FM Master, Subcons tab, phone_wa.</p>`}`; }
   return h+`</div>`;
 }
 /* v9.18: edit a vendor or customer, and fill it from a shared contact (contact picker, .vcf file or pasted text) */
@@ -812,7 +817,7 @@ function weekStrip(d){
 function subkonHome(){
   const d=data, todays=d.jobs.filter(j=>{ const n=dayDiff(j.date); return n===null || n<=0; }), later=d.jobs.filter(j=>dayDiff(j.date)>0).sort((a,b)=>a.date<b.date?-1:1);
   if(wkSel && dayDiff(wkSel)<=0) wkSel="";
-  let h=leftCards(d)+`<section class="sec">${weekStrip(d)}`;
+  let h=pushCard()+leftCards(d)+`<section class="sec">${weekStrip(d)}`;
   if(wkSel){ const dj=d.jobs.filter(j=>(j.date||"").slice(0,10)===wkSel).sort((a,b)=>t24(a.slot)-t24(b.slot));
     h+=`<div class="sh"><h2>${esc(fullDate(wkSel))}</h2><small>${dj.length} ${dj.length===1?"job":"jobs"}</small></div>`+(dj.length?dj.map(jobCard).join(""):`<div class="card"><div class="empty">No jobs on this day.</div></div>`); }
   else { h+=`<div class="sh"><h2>Today's jobs</h2><small>${todays.length} ${todays.length===1?"job":"jobs"}</small></div>`;
@@ -896,11 +901,93 @@ function demoApi(action, x){
   }, 350));
 }
 
+/* ---------------- phone notifications (v9.20): Web Push from FM Master, iPhone (Home Screen app, iOS 16.4+) and Android ---------------- */
+const PUSH_EP="lv-push-ep", PUSH_LATER="lv-push-later", PUSH_ASKED="lv-push-asked", PUSH_SYNC="lv-push-sync";
+const BELL_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+function lsGet(k){ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } }
+function lsSet(k,v){ try{ if(v) localStorage.setItem(k,v); else localStorage.removeItem(k); }catch(e){} }
+function pushAsked(){ return lsGet(PUSH_ASKED)==="1"; }
+function swReg(){ if(demo || !("serviceWorker" in navigator)) return Promise.resolve(null); return navigator.serviceWorker.register("sw.js").catch(()=>null); }
+function pushState(){
+  if(devKind()==="ios" && !isStandalone()) return "home";
+  if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "none";
+  if(Notification.permission==="denied") return "blocked";
+  if(Notification.permission==="granted" && lsGet(PUSH_EP)) return "on";
+  return "off";
+}
+function b64uBytes(s){ s=String(s).replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const b=atob(s), o=new Uint8Array(b.length); for(let i=0;i<b.length;i++) o[i]=b.charCodeAt(i); return o; }
+function devName(){ const k=devKind(); return k==="ios"?"iPhone":k==="android"?"Android":"Computer"; }
+async function pushSubscribe(){
+  const reg=(await swReg()) || await navigator.serviceWorker.getRegistration(); await navigator.serviceWorker.ready;
+  const key=b64uBytes(data.vapid); let sub=await reg.pushManager.getSubscription();
+  if(sub){ const old=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null; if(old && (old.length!==key.length || old.some((x,i)=>x!==key[i]))){ await sub.unsubscribe(); sub=null; } }
+  if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:key});
+  await api("pushSub",{sub:sub.toJSON(), device:devName()});
+  lsSet(PUSH_EP, sub.endpoint); lsSet(PUSH_SYNC, String(Date.now()));
+}
+// Called straight from a tap: the permission question must come first, or iPhone will not show it.
+async function pushTurnOn(){
+  if(demo){ toast("This is a sample, so alerts stay off."); return false; }
+  if(!data || !data.vapid){ toast("Alerts are not ready yet. Try again later."); return false; }
+  let p="default"; try{ p=await Notification.requestPermission(); }catch(e){}
+  if(p!=="granted"){ toast(p==="denied"?"Alerts are blocked. Turn them on in your phone's settings for Levchill.":"Alerts are still off. You can turn them on with the bell at the top."); render(); return false; }
+  try{ await pushSubscribe(); toast(role==="boss"?"Alerts are on for this phone.":"Job alerts are on. / Makluman kerja sudah aktif."); render(); return true; }
+  catch(e){ toast(e&&e.error?errText(e):"Alerts could not be turned on on this phone. Try again in a minute."); render(); return false; }
+}
+async function pushTurnOff(){
+  try{ const reg=await navigator.serviceWorker.getRegistration(); const sub=reg&&await reg.pushManager.getSubscription(); const ep=(sub&&sub.endpoint)||lsGet(PUSH_EP); if(sub) await sub.unsubscribe(); if(ep) await api("pushOff",{endpoint:ep}); }catch(e){}
+  lsSet(PUSH_EP,""); toast("Alerts are off for this phone."); render();
+}
+async function pushRefresh(){ // keeps this phone on the list, without asking anything
+  if(demo || pushState()!=="on" || !data || !data.vapid) return;
+  if(Date.now()-(+lsGet(PUSH_SYNC)||0) < 3*86400000) return;
+  try{ const reg=await navigator.serviceWorker.getRegistration(); const sub=reg&&await reg.pushManager.getSubscription();
+    if(!sub){ lsSet(PUSH_EP,""); render(); return; } await pushSubscribe(); }catch(e){}
+}
+function pushText(){
+  return role==="boss"
+    ? {t:"Turn on alerts",m:"",p:"Get an alert on this phone when a vendor submits a report, needs a return visit or signs in for the first time.",pm:""}
+    : {t:"Get job alerts",m:"Dapatkan makluman kerja",p:"Levchill tells you when a new job comes in or a report is not finished.",pm:"Levchill akan beritahu bila ada kerja baru atau laporan belum siap."};
+}
+function pushCard(){
+  if(demo) return "";
+  const st=pushState(); if(st!=="off" && st!=="home") return "";
+  if(Date.now() < (+lsGet(PUSH_LATER)||0)) return "";
+  const x=pushText();
+  if(st==="home") return `<div class="pushc"><span class="ic">${BELL_IC}</span><div><div class="t">${esc(x.t)}${x.m?`<small>${esc(x.m)}</small>`:""}</div><p>On iPhone, add Levchill to your Home Screen first, then open it from there to turn on alerts.${role==="boss"?"":`<br><small>Letak Levchill di skrin utama dulu, kemudian buka dari situ untuk aktifkan makluman.</small>`}</p><div class="b"><button class="pri" id="pcHow">Show me how</button><button id="pcLater">Not now</button></div></div></div>`;
+  return `<div class="pushc"><span class="ic">${BELL_IC}</span><div><div class="t">${esc(x.t)}${x.m?`<small>${esc(x.m)}</small>`:""}</div><p>${esc(x.p)}${x.pm?`<br><small>${esc(x.pm)}</small>`:""}</p><div class="b"><button class="pri" id="pcOn">Turn on</button><button id="pcLater">Not now</button></div></div></div>`;
+}
+function bindPush(){
+  const bell=$("#bBell"); if(bell){ bell.hidden=!!demo; bell.onclick=openPushSheet; const st=pushState(); $("#bellDot").hidden=!(st==="off"||st==="home"); }
+  const on=$("#pcOn"); if(on) on.onclick=async()=>{ on.disabled=true; on.textContent="Turning on…"; if(!await pushTurnOn()){ const b=$("#pcOn"); if(b){ b.disabled=false; b.textContent="Turn on"; } } };
+  const lt=$("#pcLater"); if(lt) lt.onclick=()=>{ lsSet(PUSH_LATER, String(Date.now()+7*86400000)); render(); };
+  const hw=$("#pcHow"); if(hw) hw.onclick=()=>showIntro("Done", null, [a2hsSlide()]);
+}
+function pushSlide(){
+  const x=pushText();
+  return {h:x.t,m:x.m||"Makluman",p:x.p+" Tap the button, then tap Allow.",pm:(x.pm||"")+" Tekan butang, kemudian tekan Allow.",art:`<span class="ix g" style="width:72px;height:72px;border-radius:22px;background:var(--navy);color:#fff;display:grid;place-items:center">${BELL_IC.replace('<svg ','<svg style="width:38px;height:38px" ')}</span><button class="ix p" id="iPush">Turn on job alerts</button>`};
+}
+function openPushSheet(){
+  const st=pushState(), x=pushText();
+  const msg={on:"Alerts are on for this phone.",off:x.p,home:"On iPhone, add Levchill to your Home Screen first, then open it from there. Alerts work on iOS 16.4 or newer.",blocked:"Alerts are blocked for Levchill on this phone. Open your phone's Settings, find Levchill or this browser, and allow notifications. Then come back and tap Turn on.",none:"This browser can't show alerts. On Android, use Chrome. On iPhone, open Levchill from the Home Screen."}[st];
+  $("#sheetBox").innerHTML=`<div class="bh"><h2>Alerts</h2><button class="ghost" id="sx">Close</button></div>
+    <div class="pushc" style="box-shadow:none;padding:4px 0"><span class="ic">${BELL_IC}</span><div><div class="t">${st==="on"?"On":"Off"}</div><p>${esc(msg)}</p></div></div>
+    <p class="note2">${role==="boss"?"You get an alert when a vendor submits a report, needs a return visit, or signs in for the first time.":"You get an alert for a new job, and when a report is not finished after 2 days. / Anda dapat makluman untuk kerja baru, dan bila laporan belum siap selepas 2 hari."}</p>
+    ${st==="on"?`<button class="pri big" id="psTest" style="width:100%;min-height:54px;margin-top:10px">Send a test alert</button><button class="big" id="psOff" style="width:100%;min-height:50px;margin-top:10px">Turn off on this phone</button>`:""}
+    ${st==="off"||st==="blocked"?`<button class="pri big" id="psOn" style="width:100%;min-height:54px;margin-top:10px">Turn on</button>`:""}
+    ${st==="home"?`<button class="pri big" id="psHow" style="width:100%;min-height:54px;margin-top:10px">Show me how</button>`:""}`;
+  $("#sheet").style.display="flex"; $("#sx").onclick=closeSheet; $("#sheet").onclick=e=>{ if(e.target.id==="sheet") closeSheet(); };
+  const on=$("#psOn"); if(on) on.onclick=async()=>{ on.disabled=true; on.textContent="Turning on…"; const ok=await pushTurnOn(); if(ok) openPushSheet(); else { on.disabled=false; on.textContent="Turn on"; } };
+  const off=$("#psOff"); if(off) off.onclick=async()=>{ off.disabled=true; await pushTurnOff(); openPushSheet(); };
+  const hw=$("#psHow"); if(hw) hw.onclick=()=>{ closeSheet(); showIntro("Done", null, [a2hsSlide()]); };
+  const ts=$("#psTest"); if(ts) ts.onclick=async()=>{ ts.disabled=true; ts.textContent="Sending…"; try{ await api("pushTest",{endpoint:lsGet(PUSH_EP)}); ts.textContent="Sent. Check your notifications"; }catch(e){ ts.disabled=false; ts.textContent="Send a test alert"; toast(errText(e)); if(e&&/stopped taking/i.test(e.error||"")){ lsSet(PUSH_EP,""); openPushSheet(); render(); } } };
+}
+
 /* ---------------- induction (v9.8): first time on this phone, a short tour before anything else ---------------- */
 const INTRO_KEY="lv-intro-done", A2HS_KEY="lv-a2hs-done";
 /* v9.15: Add to Home Screen step, shown after a vendor signs in, until Levchill opens from the Home Screen */
 let a2hsEvt=null; window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); a2hsEvt=e; });
-function isStandalone(){ try{ return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone===true; }catch(e){ return false; } }
+function isStandalone(){ try{ return navigator.standalone===true || window.matchMedia("(display-mode: standalone)").matches; }catch(e){ return false; } }
 function devKind(){ const u=navigator.userAgent||""; if(/iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints>1)) return "ios"; if(/Android/i.test(u)) return "android"; return "other"; }
 const SHARE_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg>';
 const PLUS_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
@@ -916,8 +1003,11 @@ function afterSignInTour(){
   if(role!=="subkon" || demo) return;
   const hs = !isStandalone() && !a2hsDone();
   const mark=()=>{ if(hs){ try{ localStorage.setItem(A2HS_KEY,"1"); }catch(e){} } };
-  if(!introDone()) showIntro("See my jobs", mark, hs ? INTRO.concat([a2hsSlide()]) : INTRO);
-  else if(hs) showIntro("Done", mark, [a2hsSlide()]);
+  const ps = !hs && pushState()==="off" && !pushAsked();
+  const mk=()=>{ mark(); if(ps) try{ localStorage.setItem(PUSH_ASKED,"1"); }catch(e){} };
+  const extra=(hs?[a2hsSlide()]:[]).concat(ps?[pushSlide()]:[]);
+  if(!introDone()) showIntro("See my jobs", mk, INTRO.concat(extra));
+  else if(extra.length) showIntro("Done", mk, extra);
 }
 function introDone(){ try{ return localStorage.getItem(INTRO_KEY)==="1"; }catch(e){ return true; } }
 const INTRO=[
@@ -940,6 +1030,7 @@ function showIntro(endLabel, onDone, slides){
     $("#iNext").onclick=()=>{ if(last) finish(); else { i++; draw(); } };
     const bk=$("#iBack"); if(bk) bk.onclick=()=>{ i--; draw(); };
     const sk=$("#iSkip"); if(sk) sk.onclick=finish;
+    const ip=$("#iPush"); if(ip) ip.onclick=async()=>{ ip.disabled=true; ip.textContent="Turning on…"; const ok=await pushTurnOn(); if(ok){ ip.textContent="Alerts are on"; ip.classList.add("done"); } else { ip.disabled=false; ip.textContent="Turn on job alerts"; } };
     const ins=$("#iInstall"); if(ins) ins.onclick=async()=>{ try{ a2hsEvt.prompt(); const c=await a2hsEvt.userChoice; a2hsEvt=null; if(c&&c.outcome==="accepted"){ finish(); toast("Levchill is on your Home screen."); } }catch(e){} };
   };
   box.ontouchstart=e=>{ x0=e.touches[0].clientX; };

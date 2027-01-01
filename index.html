@@ -264,12 +264,12 @@ h2 .bi .ms{font-size:.62em;margin-top:2px}
   <div class="row"><button id="pzN">Batal</button><button class="pri" id="pzY">Simpan & sambung nanti</button></div>
 </div></div>
 <input type="file" id="file" accept="image/*" hidden>
-<script src="config.js?v=913"></script>
+<script src="config.js?v=919"></script>
 <script src="i18n.js?v=916"></script>
-<script src="logos.js?v=913"></script>
-<script src="pdf.js?v=913"></script>
-<script src="demo.js?v=913"></script>
-<script src="demo-img.js?v=913"></script>
+<script src="logos.js?v=919"></script>
+<script src="pdf.js?v=919"></script>
+<script src="demo.js?v=919"></script>
+<script src="demo-img.js?v=919"></script>
 <script src="jspdf.umd.min.js"></script>
 <script src="jspdf.plugin.autotable.min.js"></script>
 <script>
@@ -600,6 +600,7 @@ $("#file").addEventListener("change", async e=>{
       try{ const a=await assets.upload(blob); st.photos[+i]={id:a.id, url:a.url}; imgCache[a.id]=await toDataUrl(blob); put=true; }catch(e){ goLocal(); }
     }
     if(!put){ blob=await shrink(file, (typeof claude==="undefined")?800:1000, (typeof claude==="undefined")?.62:.7); st.photos[+i]={data:await toDataUrl(blob)}; }
+    if(!demoMode){ try{ const big=await shrink(file, 2560, .88), pid="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); if(await origPut(pid, await toDataUrl(big))) st.photos[+i].pid=pid; }catch(err){} }
     if(k!=="insp"){ st.done=true; const cb=$(`#c_${ui}_${k}`); if(cb){ cb.checked=true; const box=cb.closest(".step"); if(box) box.classList.add("on"); } refreshUnitHead(+ui); }
     refreshPic(+ui,k,+i); changed();
   }catch(err){ if(el) el.classList.remove("busy"); toast(err && err.message ? "Gambar gagal: "+err.message : "Gambar gagal dimuat naik. Cuba lagi."); }
@@ -679,7 +680,8 @@ async function submit(){
   cur.status="dihantar"; cur.submittedAt=stamp(); clearTimeout(saveT);
   saving=false; await persist(); clearTimeout(syncT); syncServer(cur);
   renderForm(); showSec(4); toast("Laporan dihantar. Menjana PDF…", 3000);
-  makePdf(false);
+  const sent=cur; makePdf(false);
+  setTimeout(()=>uploadPhotos(sent), 2500);
 }
 async function makePdf(draft){
   if(!cur) return;
@@ -790,6 +792,44 @@ function adoptReport(rep){
   return r;
 }
 
+/* ---------- v9.14: on Submit, each job photo goes to the Levchill Photo Library in Drive (in the background) ---------- */
+let PDB=null;
+function pdb(){ if(!PDB) PDB=new Promise((res,rej)=>{ try{ const q=indexedDB.open("levchill-photos",1); q.onupgradeneeded=()=>q.result.createObjectStore("orig"); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }catch(e){ rej(e); } }); return PDB; }
+async function origPut(pid, blob){ try{ const d=await pdb(); await new Promise((res,rej)=>{ const t=d.transaction("orig","readwrite"); t.objectStore("orig").put(blob, pid); t.oncomplete=res; t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); }); return true; }catch(e){ return false; } }
+async function origGet(pid){ try{ const d=await pdb(); return await new Promise(res=>{ const q=d.transaction("orig").objectStore("orig").get(pid); q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null); }); }catch(e){ return null; } }
+async function origDel(pid){ try{ const d=await pdb(); d.transaction("orig","readwrite").objectStore("orig").delete(pid); }catch(e){} }
+const UPKEY="lv-photo-up";
+function upAll(){ try{ return JSON.parse(localStorage.getItem(UPKEY)||"{}"); }catch(e){ return {}; } }
+function upMark(rid, key, val){ const a=upAll(); (a[rid]=a[rid]||{})[key]=val; try{ localStorage.setItem(UPKEY, JSON.stringify(a)); }catch(e){} }
+function slug(v){ return String(v||"").normalize("NFKD").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,30); }
+function photoList(r){
+  const L=[], E=t=>(t&&LVT.tr(t))||t||"";
+  (r.units||[]).forEach((u,ui)=>{
+    const base=[slug(r.no||"LV"), "U"+(ui+1), slug(E(u.loc))].filter(Boolean).join("_");
+    const add=(k,label,slots,photos)=>(photos||[]).forEach((p,i)=>{ if(p) L.push({p, key:p.pid||(ui+"|"+k+"|"+i), name:[base, slug(label), slug(E(slots[i]||("Photo "+(i+1))))].filter(Boolean).join("_")}); });
+    Object.keys(u.steps||{}).forEach(k=>{ const st=u.steps[k]||{}; if(!(st.photos||[]).some(Boolean)) return; const d=k==="out"?OUT:ALLST.find(x=>x.k===k); if(d) add(k, d.en, d.slots, st.photos); });
+    if(u.insp) add("insp","Inspection",INSP.slots,u.insp.photos);
+  });
+  return L;
+}
+let upBusy=false;
+async function uploadPhotos(r){
+  if(upBusy||!r||!isSent(r)||!r.job||!API||!dashAuth()) return;
+  upBusy=true;
+  try{
+    for(const it of photoList(r)){
+      const done=upAll()[r.id]||{}; if(done[it.key]) continue;
+      let dataUrl="", small=false; const big=it.p.pid?await origGet(it.p.pid):null;
+      if(typeof big==="string") dataUrl=big;
+      else { dataUrl=it.p.data||(it.p.id&&imgCache[it.p.id])||""; small=true; if(!dataUrl && it.p.id){ try{ const res=await fetch(refUrl(it.p)); if(res.ok) dataUrl=await toDataUrl(await res.blob()); }catch(e){} } }
+      if(!/^data:image\//.test(dataUrl)){ upMark(r.id, it.key, "none"); continue; }
+      try{ const j=await lvApi("uploadPhoto",{job_id:r.job, report_no:r.no||"", name:it.name+(small?"_small":"")+".jpg", data:dataUrl.split(",")[1], client:r.client||"", consent:!!r.mediaOk}); upMark(r.id, it.key, j.id||"ok"); if(it.p.pid) origDel(it.p.pid); }
+      catch(e){ const er=e&&e.error; if(er==="too_big"||er==="name"||er==="empty"){ upMark(r.id, it.key, "skip"); continue; } break; }
+    }
+  }finally{ upBusy=false; }
+}
+async function uploadPending(){ for(const r of Object.values(reports)){ if(r&&isSent(r)&&r.job) await uploadPhotos(r); } }
+
 /* ---------- start ---------- */
 let loaded=false;
 let paramsDone=false;
@@ -828,7 +868,7 @@ async function newForJob(job, q){
     openReport(r,false); persist(); toast("Maklumat kerja "+job+" sudah diisi. Semak dahulu.", 3500);
   }
 }
-const useLocal=()=>{ loaded=true; reports=localAll(); renderList(); setSync("Telefon ini"); handleParams(); setTimeout(syncPending, 1500); };
+const useLocal=()=>{ loaded=true; reports=localAll(); renderList(); setSync("Telefon ini"); handleParams(); setTimeout(syncPending, 1500); setTimeout(uploadPending, 4000); };
 const timer=setTimeout(()=>{ if(!loaded) useLocal(); }, 10000);
 if(typeof claude==="undefined"){ clearTimeout(timer); useLocal(); const w=$("#warn"); w.hidden=false; w.textContent="Versi ujian tanpa login. Laporan disimpan pada telefon ini sahaja. Bila siap, tekan Jana PDF dan kongsi ke WhatsApp Levchill."; } else {
 claude.use("downloads").then(d=>{ downloads=d; });
